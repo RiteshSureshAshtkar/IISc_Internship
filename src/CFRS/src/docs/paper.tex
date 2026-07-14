@@ -1,0 +1,1060 @@
+\documentclass[journal,twoside,web]{ieeecolor}
+%\usepackage{lineno}
+\usepackage{generic}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+
+\usepackage{subcaption}
+
+\usepackage{tikz}
+\usepackage{mathrsfs}
+
+%\usepackage{n}
+%\usepackage[authoryear]{natbib}
+\usepackage{enumitem}
+\newcommand{\xx}{\boldsymbol{x}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\usepackage{braket}
+\usepackage{color}
+\usepackage{hyperref}
+
+\newcommand{\PJ}[1]{\textcolor{red}{PJ:#1}}
+\newcommand{\cl}[2][blue]{\textcolor{#1}{#2}}
+%\usepackage[colorlinks,allcolors=black]{hyperref}
+%
+%\usepackage{ntheorem}
+\newtheorem{assum}{Assumption}
+\newtheorem{lemma}{Lemma}
+\usepackage{xcolor}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+%\newtheorem*{pf}{Proof}
+\newtheorem{remark}{Remark}
+\newtheorem{problem}{Problem}
+\newtheorem{subproblem}{Subproblem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+%\newtheorem{claim}{Claim}
+\newtheorem{example}{Example}
+\newcommand{\lb}{[\![}
+\newcommand{\rb}{]\!]}
+
+
+% \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+%     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+% \markboth{}
+% {S Saharsh, P. Jagtap: Control barrier function only formation tracking with safety guarantees}
+\begin{document}
+%\linenumbers
+\title{Collision-Free Network Rigidity Synthesis for Arbitrary-Scale Multi-Agent Systems}
+\author{S. Saharsh, \IEEEmembership{Student Member, IEEE}, Vedhas Talnikar, Pushpak Jagtap, \IEEEmembership{Member, IEEE}
+\thanks{This work was supported in part by the Cisco CNI.}
+\thanks{S. Saharsh, Vedhas Talnikar, Pushpak Jagtap are with the Center for Cyber-Physical Systems, Indian Institute of Science (IISc), Bengaluru, India. Pushpak Jagtap is also affiliated with the Department of Aerospace Engineering of IISc Bengaluru. (e-mail: \{saharsh2021,pushpak\}@iisc.ac.in).}}
+%\thanks{Pushpak Jagtap is an Assistant Professor at the Robert Bosch Center for Cyber-Physical Systems and the Department of Aerospace Engineering in the Indian Institute of Science (IISc), Bangalore, India. (e-mail: pushpak@iisc.ac.in).}}
+
+\maketitle
+
+\begin{abstract}
+Existing formation control strategies for multi-agent systems commonly rely on a rigid communication graph that is predefined and maintained throughout operation, which limits their effectiveness under realistic sensing constraints. This paper investigates the problem of achieving inter-agent collision-free minimal rigidity in dynamic communication graphs, where communication links are established or broken according to limited sensing ranges, without assuming initial rigid graph. In addition, the proposed approach guaranties the realization of a desired communication topology for heterogeneous nonlinear multi-agent systems while ensuring inter-agent collision avoidance. A distributed quadratic optimization framework is developed for a leader–follower architecture based on hierarchical second-order consensus among agents. The proposed method is validated through both simulations and hardware experiments in a motion-capture environment, demonstrating reliable performance under limited sensing capabilities of individual robots.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Control barrier functions, inter-agent safety, limited sensing range, non-rigid communication graphs
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:introduction}
+In nature, collective behavior is observed in groups of ants, birds, and fish, where individuals coordinate their motion while maintaining spatial relationships within the group. Inspired by such biological systems, multi-agent systems (MAS) have gained significant attention in civilian and military applications, including collaborative transportation, environmental monitoring, and border surveillance. In these applications, multiple autonomous agents cooperate to achieve complex tasks more efficiently than a single agent operating alone. A key requirement in such cooperative missions is the ability to maintain a desired formation while ensuring safe operation in dynamic environments.
+
+Formation maintenance in MAS fundamentally depends on the underlying interaction topology among agents. In particular, minimally rigid graphs play a crucial role in reducing communication and sensing overhead while preserving the uniqueness of the desired formation shape. By employing the minimum number of inter-agent links required for rigidity, minimally rigid formations improve scalability, reduce communication burden, and enhance energy efficiency in distributed systems \cite{anderson2018rigid}. Consequently, the acquisition and maintenance of minimally rigid communication graphs have become central problems in distributed formation control.
+
+To preserve formation geometry, agents rely on local sensing information obtained from neighboring agents. Distributed formation control strategies \cite{liu2024survey} have been developed using position, distance, displacement, and bearing measurements. Among these, bearing-based approaches have attracted considerable attention because they require only directional information, thereby reducing sensing complexity and enabling operation in GPS-denied environments. Lyapunov-based bearing-only formation control methods \cite{rayabagi2024formation}, \cite{pampatwar2021planar}, utilizing the bearing Laplacian matrix \cite{zhao2015bearing}, have demonstrated effective rigid formation stabilization under limited sensing capabilities.
+
+Alongside formation acquisition, inter-agent collision avoidance remains a critical challenge in practical MAS deployment. Since agents operate in close proximity while maneuvering cooperatively, safety constraints must be enforced without destroying the desired formation structure or rigid interaction topology. To address this issue, distributed safe control schemes based on Control Barrier Functions (CBFs) \cite{wang2017safety} integrated with quadratic programming (QP) have been widely adopted for real-time collision avoidance and constraint satisfaction. In addition, hierarchical prescribed performance control (PPC) frameworks \cite{chen2020leader} have been proposed to guarantee transient and steady-state tracking performance in distributed MAS coordination tasks.
+
+Despite significant progress in formation control, most existing works \cite{zhao2016localizability, pampatwar2021planar, rayabagi2024formation} assume that a rigid communication graph is already available and maintained throughout the mission. However, in practical scenarios, agents are often subject to limited sensing ranges \cite{bhatia2025decentralized} and restricted fields of view \cite{dias2016distributed}, making rigid graph acquisition itself a challenging problem. Furthermore, ensuring collision-free motion during the process of rigid graph formation adds another layer of complexity. Only a limited number of studies, such as \cite{frank2018bearing}, investigate rigid graph formation under sensing constraints, and these generally assume arbitrarily large sensing ranges. Therefore, developing distributed strategies for minimally rigid graph acquisition with guaranteed inter-agent collision avoidance under realistic sensing limitations remains an important open research problem in multi-agent formation control.
+Our aim in this work is to acquire a minimally rigid graph with limited sensing range capabilities and achieve inter-agent collision avoidance. \\
+This work provides three main contributions as
+\begin{itemize}
+    \item A novel and deadlock-free CBF-QP-like optimization framework for acquiring minimal rigidity as well as inter-agent safety within an arbitrary-scale heterogeneous multi-agent system,
+    \item Formal guarantee for forming a minimally rigid graph with dynamic communication links in a leader-follower framework, including agents with different sensing ranges, using relative positions and velocities of neighboring agents,
+    \item Safe rigidity acquisition with non-linear agent dynamics for arbitrary scale heterogeneous multi-agent systems, where control parameters are guided by explicit stability conditions even with addition of agents rather than scenario-specific trial-and-error tuning.
+\end{itemize}
+The paper is organized as follows: Section \ref{sec: prelim and prob defn} presents the problem formulation, Section \ref{CBRS: sec/splay} the distributed control strategy, Section \ref{CBRS: sec/IV} the proposed CBF-QP framework, Section \ref{CBRS: sec/Resultswithc} the results, and Section \ref{CBRS: sec/conclude} the conclusion.
+
+\section{Preliminaries and Problem Formulation}
+\label{sec: prelim and prob defn}
+\subsection{Notations}
+The symbols $\mathbb{N}, \mathbb{N}_{0}$, $\mathbb{R}$, $\mathbb{R}^{+}$, and $\mathbb{R}_{0}^{+}$ denote the set of positive integers, non-negative integers, real, positive real, and non-negative real numbers, respectively. Scalars are denoted as $x \in \mathbb{R}$, and vectors as $\boldsymbol{x} \in \mathbb{R}^n$ (bold letter), where $\mathbb{R}^n$ represents the $n$-dimensional Euclidean space, and $\mathbb{R}^{m \times n}$ represents the set of real $m \times n$ matrices. For $a, b \in \mathbb{N}$ and $a < b$, we use the notation $\lb a,\ b \rb_{\mathbb{N}}$ to represent the closed interval in $\mathbb{N}$. For $\boldsymbol{x} \in \mathbb{R}^n$,  $\|\boldsymbol{x}\|$ denotes its Euclidean norm. The identity matrix and the null matrix of size $n \times n$ are denoted as $I_n$ and $0_n$, respectively. For the 2D plane, let $\boldsymbol{1}:= [1,\ 1]^{\top}$, $\boldsymbol{0}:= [0,\ 0]^{\top}$, and $\mathcal{S} := \{\boldsymbol{x} \in \mathbb{R}^{2}: \|\boldsymbol{x}\| = 1\}$ be the unit circle. For a matrix $A$, the determinant of the matrix is denoted by $det(A)$ and the transpose of the matrix by $A^{\top}$. For the dot product, we denote $\langle\boldsymbol{a},\boldsymbol{b}\rangle$, where $\boldsymbol{a},\boldsymbol{b} \in \mathbb{R}^n$. Given a set $\mathcal{C}$, $\partial \mathcal{C}$ denotes its boundary and $int (\mathcal{C})$ is the interior. The empty set is denoted as $\emptyset$ and the null space of the linear map $f: \mathbb{R}^{m} \rightarrow \mathbb{R}^{n}, m,n \in \mathbb{N},$ is denoted as $Null(f)$. The cardinality of the set $A$ is denoted by $|A|$. The function $\alpha: \mathbb{R} \rightarrow \mathbb{R}$ is of extended class $\mathcal{K}_{e}$ if it is continuous, $\alpha(0)=0$, and strictly increasing. 
+The gradient of a scalar function $h:\mathbb{R}^n \rightarrow \mathbb{R}$ is denoted by $\nabla h$. The closed ball $\mathbb{B}(\boldsymbol{c},\lambda) \subseteq \mathbb{R}^2$ is defined as $\mathbb{B}(\boldsymbol{c}, \lambda) := \{ \boldsymbol{x} \in \mathbb{R}^2 : \|\boldsymbol{x} - \boldsymbol{c}\| \leq \lambda\}$, where $\boldsymbol{c}\in \mathbb{R}^2$ is the center and $\lambda \in \mathbb{R}^+$ is the radius. 
+% The algebraic connectivity (or Fiedler eigenvalue) of the graph is denoted by $\rho_2$.
+
+\subsection{System Description}
+We consider a heterogeneous multi-agent system consisting of $n$ agents, where each agent is indexed by $i \in \lb 1,\ n \rb_{\mathbb{N}}$. Each $i^{th}$ agent (modeled as a planar robot) is represented as:
+\begin{align}
+        \dot{\boldsymbol{p}}_i &= \boldsymbol{v}_i,  \nonumber \\
+        \dot{\boldsymbol{v}}_i &= f_{v_i}(\boldsymbol{p}_i,\boldsymbol{v}_i) + h_{v_i}(\boldsymbol{p}_i,\boldsymbol{v}_i)\boldsymbol{u}_i, 
+        \label{CBRS: eqn/sys}
+\end{align}
+    where $\boldsymbol{p}_i,\boldsymbol{v}_i\in \mathbb{R}^2$ and $\boldsymbol{u}_i\in \mathbb{R}^2$ are the position in the 2D plane, velocity, and input vectors, respectively. The maps $f_{v_i} : \mathbb{R}^2 \times \mathbb{R}^2 \rightarrow \mathbb{R}^2$ and $h_{v_i}: \mathbb{R}^2 \times \mathbb{R}^2 \rightarrow \mathbb{R}^{2 \times 2}$ are locally Lipschitz continuous functions.
+
+\begin{remark}
+    A broad class of planar robotic systems can be modeled as \eqref{CBRS: eqn/sys}, for example, a simple double integrator, Ackermann-drive vehicles, differential-drive robots \cite{tayal2024control} as well as aerial vehicles such as drones and fixed-wing aircraft operating in altitude hold mode \cite{beard2012small}. For detailed derivation, especially for a system with orientation state, refer to \cite{sawarkar2026sliding}[II B].
+    
+    % The general dynamics for planar robots under some minor assumptions can be transformed into the form of \eqref{sys}. For detailed derivation, please refer to Appendix \ref{Appendix}.
+\end{remark}
+
+\subsection{Interleaved Layered Directed Acyclic Graph Architecture}
+
+Consider a group of $n \geq 2$ agents whose communication network is represented as a time-varying directed graph $\mathcal{G}_n(t) := (\mathcal{V}_n, \mathcal{E}_n(t), \mathcal{A}_n)$. Here, $\mathcal{V}_n = \lb 1, n\rb_{\mathbb{N}}$ is the set of vertices, $\mathcal{E}_n(t) \subseteq \mathcal{V}_n \times \mathcal{V}_n$ is the set of edges, and $\mathcal{A}_n = [a^{(n)}_{ij}]_{n \times n}$ is the weighted adjacency matrix with $a^{(n)}_{ij} \in \mathbb{R}_{0}^{+}$ and $a^{(n)}_{ii} = 0$. An edge of $\mathcal{G}_n(t)$ is denoted by $(i,j)$, where $j$ is the parent of $i$ and $i$ is the child of $j$. The parent of vertex $i$ is also denoted as $p(i)$. Each agent $i \in \mathcal{V}_n$ has a finite sensing range $\lambda_i \in \mathbb{R}^+$. The edge condition $(i,j) \in \mathcal{E}_n(t) \iff a^{(n)}_{ij} > 0 \iff \boldsymbol{p}_j(t) \in \mathbb{B}(\boldsymbol{p}_i(t), \lambda_i)$ signifies that agent $i$ can receive information from agent $j$. Since sensing ranges may differ across agents, $(i,j) \in \mathcal{E}_n(t)$ does \emph{not} imply $(j,i) \in \mathcal{E}_n(t)$, favoring the directed graph topology. For a leader-follower framework, the set $\mathcal{V}_n$ is partitioned into a leader set $\mathcal{V}_L$ with $|\mathcal{V}_L| = n_l \geq 2$, invariant to varying number of agents $n$. The follower set $\mathcal{V}_{F_n} := \mathcal{V}_n \setminus \mathcal{V}_L$ comprises of the rest of the vertices in $\mathcal{V}_{n}$.
+
+% \begin{assum}[Dynamic Star-of-Stars Topology]
+% \label{assum:dynamic_topology}
+% The multi-agent system operates on a dynamically scaling Star-of-Stars graph where the total population size $N(t) > 2$ increases or decreases over time as agents join or depart. The graph assignment strictly preserves a structured hierarchical topology parameterized by a uniform maximum branching factor $k \in \mathbb{Z}_{\ge 2}$.
+% \end{assum}
+
+The communication graph is structured as a forest of directed trees, one per leader, growing outward from the leaders through successive generations of followers. We formally define this structure as follows.
+
+% \begin{definition}[Directed Rooted Forest]
+% The graph $\mathcal{G}_{n}(t)$ is a directed rooted forest if it decomposes into $n_l$ disjoint directed trees,
+% \begin{equation}
+%     \mathcal{G}_{n}(t) := \bigcup_{\forall l \in \mathcal{V}_L} \mathcal{T}_l(t), \quad \mathcal{T}_{l_1}(t) \cap \mathcal{T}_{l_2}(t) = \emptyset \text{ for } l_1 \neq l_2,
+%     \label{eq:forest_decomp}
+% \end{equation}
+% where each tree $\mathcal{T}_l(t)$ is rooted at a distinct leader $l \in \mathcal{V}_L$ and the set of vertices in each tree $\mathcal{T}_l(t)$ is denoted as $\mathcal{V}_{\mathcal{T}_l}$, where $\bigcup_{\forall l \in \mathcal{V}_L} \mathcal{V}_{\mathcal{T}_l} = \mathcal{V}_n$.
+% \end{definition}
+\begin{definition}[Directed Rooted Forest]
+The graph $\mathcal{G}_{n}(t)$ is a directed rooted forest if it decomposes into $n_l$ disjoint directed trees,
+\begin{equation}
+    \mathcal{G}_{n}(t) := \bigcup_{\forall l \in \mathcal{V}_L} \mathcal{T}_l(t), \quad 
+    \mathcal{T}_{l_1}(t) \cap \mathcal{T}_{l_2}(t) = \emptyset \ \text{for } l_1 \neq l_2,
+    \label{eq:forest_decomp}
+\end{equation}
+where each tree $\mathcal{T}_l(t)$ is rooted at a distinct leader $l \in \mathcal{V}_L$. 
+\end{definition}
+The vertex set of each tree is denoted by $\mathcal{V}_{\mathcal{T}_l}$, and the collection 
+$\{\mathcal{V}_{\mathcal{T}_l}\}_{l \in \mathcal{V}_L}$ forms a partition of $\mathcal{V}_n$. 
+The cardinality $|\mathcal{V}_{\mathcal{T}_l}|$ depends on how the non-leader agents are distributed among the leaders, with each set containing its corresponding leader and associated followers.
+
+
+\begin{example}
+Let $n=10$ with leader set $\mathcal{V}_L = \{1,2\}$. Then the remaining $8$ agents are distributed among the two trees. The partitions are
+$
+|\mathcal{V}_{\mathcal{T}_1}| = 5,  |\mathcal{V}_{\mathcal{T}_2}| = 5,
+$
+where each count includes the leader. For $n=11$, unequal partitions are 
+$
+|\mathcal{V}_{\mathcal{T}_1}| = 5,  |\mathcal{V}_{\mathcal{T}_2}| = 6.
+$
+\end{example}
+To organize agents across all trees into distinct layers, we enforce a top-down structure on each tree $\mathcal{T}_l(t)$ with a uniform branching factor $k \geq 1$ and a Breadth-First indexing across layers. As the network size $n$ varies, this ordering extends naturally to accommodate new agents.
+
+
+\begin{figure}[!h]
+\centering
+\includegraphics[scale = 0.2]{ieee_TCNS/Main/Figures/diagram_1_1.png}
+\caption{Interleaved LDAG with $n_l = 2$, $k = 3$, $d = 3$ . Leaders (red) form $V_1$. 
+Layer $V_2$ agents are shown in blue and layer $V_3$ in green, with color intensity increasing with sibling rank $\sigma_{p(i)}(i)$: darker nodes correspond to $\sigma = 1$, lighter to $\sigma = 3$.}
+\label{CBRS: fig/com_graph}
+\end{figure}
+\begin{definition}[Interleaved LDAG]
+\label{CBRS: def/LDAG}
+A directed rooted forest $\mathcal{G}_n(t)$ is an Interleaved Layered Directed Acyclic Graph (LDAG) if there exists a linear extension ordering on $\mathcal{V}_n$ and each tree $\mathcal{T}_l(t)$ with the set of vertices $\mathcal{V}_{\mathcal{T}_l}$ is partitioned into $d$ disjoint layers: $\mathcal{V}_{\mathcal{T}_l} = \bigcup_{s=1}^{d} V_s^{(l)}$ with $V_1^{(l)} = \{l\},$ and $\bigcup_{s=2}^{d} V_s^{(l)} = \mathcal{V}_{\mathcal{T}_l} \setminus \{l\}, \forall l \in \mathcal{V}_L$, satisfying the following rules.
+\begin{itemize}
+    \item \textit{Recursive Directed Star Expansion:} Each tree $\mathcal{T}_l(t)$, rooted at the leader $l \in \mathcal{V}_L$, is defined by the following recursion at every node $j$, for its child set $\mathcal{S}_j(t) := \{i \in \mathcal{V}_{\mathcal{T}_l} : (i,j) \in \mathcal{E}_n(t)\}$:
+    \begin{equation}
+    \mathcal{T}_j(t) = \{j\} \cup \bigcup_{i \in \mathcal{S}_j(t)} \mathcal{T}_i(t)
+    \end{equation}
+    where $\mathcal{T}_i(t)$ is the tree rooted at node $i$ following the above recursion. Each agent $j \in V_s^{(l)}$, for $s \in \lb 1,\ d-1 \rb_{\mathbb{N}}$, has exactly $k$ children, i.e. $|S_j(t)| = k, \forall t \in \mathbb{R}_{0}^{+}$. Agent $j \in V_{d}^{(l)}$ have no children, i.e., $\mathcal{S}_j(t) = \emptyset$.
+    
+    \item \textit{Interleaved Breadth-First Indexing:} Agents are indexed layer by layer in increasing order $\forall l \in \mathcal{V}_L$, where $V_1^{(l)} = \{l\},$ receives the lowest indices $\lb 1, n_l \rb_{\mathbb{N}}$, followed by $V_2^{(l)}$, and so on, such that every edge $(i,j) \in \mathcal{E}_n(t)$ with $i \in V_s^{(l)}$, satisfies $j \in V_{s-1}^{(l)}$ or $j \in V_{s-1}^{(l')}, l \neq l'$ and $i > j$. Within each layer $V_s^{(l)}$, let $\sigma_j(i) \in \lb1, k\rb_{\mathbb{N}}$ denote the sibling rank (birth-order) of agent $i$ among the children of its parent $j$. Agents $i \in V_{s}^{(l)}$ are distributed such that all parents $j \in V_{s-1}^{(l)}$ in the preceding layer receive their $r^{th}$ ranked child (where $r = \sigma_j(i)$ for child $i$) before any parent receives their $(r+1)^{th}$ ranked child. 
+%     To guarantee that a parent receives all of its children sequentially while families are interleaved across the topology, the assignment priority is dictated by the \textit{parent's} sibling birth order. For any two agents $i, m \in V_s^{(l)}$, the index ordering $i < m$ follows a strict sequence on the tuple $(\sigma_j(i), i, j)$ and $(\sigma_k(m), m, k)$, satisfying:
+% \begin{align}
+%     \big(\sigma_j(i) < \sigma_j(m)\big) \lor \Big(\sigma_j(i) = \sigma_k(m) \land (j < k)\Big).
+% \end{align}
+    All agents in $V_s^{(l)}, \forall l \in \mathcal{V}_L$ share a common sensing range $\lambda_s \in \mathbb{R}^+$.
+    
+    \item \textit{Network Capacity:} Since each non-leaf agent $i$, i.e., $i \in V_s^{(l)}, \forall l \in \mathcal{V}_L$, where $\forall s, s\neq d$, has exactly $k$ children, and Layer $s$ capacity $\sum_{\forall l}|V_s^{(l)}| = n_l  k^{s-1}$. The total network capacity for branching factor $k > 1, k \neq 1$ is defined as
+    \begin{equation}
+        \mathcal{N}_k := n_l \sum_{s=1}^{d} k^{s-1} = n_l  \frac{k^{d} - 1}{k - 1},
+    \end{equation}
+    and for $k=1, \mathcal{N}_k = n_ld$.
+    
+    Also, all the leaders $l \in \mathcal{V}_{L}$ are in ring formation, i.e., $(l,l') \in \mathcal{E}_n(t), l,l' \in \mathcal{V}_{L}, l' = l+1$, making the total edge count $|\mathcal{E}_n(t)| = \underbrace{n - n_l}_{trees} + \underbrace{n_l - 1}_{ring} = n-1.$
+\end{itemize}
+\end{definition}
+\begin{table*}[t]
+\centering
+\caption{Summary of Notations for Interleaved LDAG -- Definition \ref{CBRS: def/LDAG}}
+\label{CBRS: tab/notations}
+\renewcommand{\arraystretch}{1.03}
+\setlength{\tabcolsep}{2.5pt}
+
+\begin{tabular}{|c|p{3.5cm}|c|p{3cm}|c|p{2.3cm}|c|p{3.3cm}|}
+\hline
+\textbf{Notation} & \textbf{Description} &
+\textbf{Notation} & \textbf{Description} &
+\textbf{Notation} & \textbf{Description} &
+\textbf{Notation} & \textbf{Description} \\
+\hline
+
+$\mathcal{G}_n(t)$ & Communication graph &
+$\hat{\mathcal{G}}_n(t)$ & Formation graph &
+$\mathcal{E}_n(t)$ & Directed edge set &
+$\hat{\mathcal{E}}_n(t)$ & Maintenance links \\
+\hline
+
+$\mathcal{A}_n$ & Adjacency matrix &
+$\mathcal{V}_{L}$ & Leader set &
+$\mathcal{V}_{F_n}$ & Follower set &
+$n_l$ & Number of leaders \\
+\hline
+
+$\mathcal{T}_l(t)$ & Tree rooted at leader $l$ &
+$\mathcal{V}_{\mathcal{T}_l}$ & Vertex set of tree $\mathcal{T}_l(t)$ &
+$V_s^{(l)}$ & Layer-$s$ agents &
+$d$ & Number of layers \\
+\hline
+
+$k$ & Branching factor &
+$\mathcal{S}_j(t)$ & Child set of agent $j$ &
+$p(i)$ & Parent of agent $i$ &
+$\sigma_j(i)$ & Sibling rank of child $i$ \\
+\hline
+
+$(i,j)$ & Edge from parent $j$ to child $i$ &
+$\lambda_i$ & Sensing range of agent $i$ &
+$\boldsymbol{p}_i(t)$ & Position of agent $i$ &
+$\mathcal{N}_k$ & Maximum network capacity \\
+\hline
+\end{tabular}
+\end{table*}
+% \begin{table*}[t]
+% \centering
+% \caption{Summary of Notations for Interleaved LDAG - Definition \ref{CBRS: def/LDAG}}
+% \label{CBRS: tab/notations}
+% \renewcommand{\arraystretch}{1.05}
+% \setlength{\tabcolsep}{3pt}
+
+% \begin{tabular}{|c|p{2.2cm}|c|p{2.2cm}|c|p{2.2cm}|}
+% \hline
+% \textbf{Notation} & \textbf{Description} &
+% \textbf{Notation} & \textbf{Description} &
+% \textbf{Notation} & \textbf{Description} \\
+% \hline
+
+% $\mathcal{G}_n(t)$ & Directed communication graph &
+% $\hat{\mathcal{G}}_n(t)$ & Formation graph &
+% $\mathcal{S}_j(t)$ & Child set of agent $j$ \\
+% \hline
+
+% $\hat{\mathcal{E}}_n(t)$ & Set of maintenance links &
+% $n_l$ & Number of leaders &
+% $\sigma_j(i)$ & Sibling rank of child $i$ for parent $j$\\
+% \hline
+
+% $\mathcal{E}_n(t)$ & Set of directed edges &
+% $\mathcal{V}_{F_n}$ & Follower set &
+% $\mathcal{V}_{L}$ & Leader set \\
+% \hline
+
+% $\mathcal{A}_n$ & Weighted adjacency matrix &
+% $\mathcal{T}_l(t)$ & Tree rooted at leader $l$ &
+% $\lambda_i$ & Sensing range of agent $i$ \\
+% \hline
+
+% $(i,j)$ & Edge from parent $j$ to child $i$ &
+% $\mathcal{V}_{\mathcal{T}_l}$ & Vertex set of tree $\mathcal{T}_l(t)$ &
+% $|\mathcal{E}_n(t)|$ & Total edge count \\
+% \hline
+
+% $p(i)$ & Parent of agent $i$ &
+% $V_s^{(l)}$ & Layer-$s$ agents in tree $\mathcal{T}_l(t)$ &
+% $d$ & Number of layers \\
+% \hline
+
+% $k$ & Uniform branching factor &
+% $\mathcal{N}_k$ & Maximum network capacity at factor $k$ &
+% $\boldsymbol{p}_i(t)$ & Position of agent $i$ \\
+% \hline
+% \end{tabular}
+% \end{table*}
+The above rules for constructing the LDAG graph are further illustrated with Table \ref{CBRS: tab/notations} and simplified through the following example.
+\begin{example}
+\label{ex:interleaved_ldag}
+Consider $n = 26$ agents with $n_l = 2$ leaders and branching factor $k = 3$ 
+(cf.\ Fig.~\ref{CBRS: fig/com_graph}). The leader set is $\mathcal{V}_L = \{1, 2\}$ with $V_1^{(1)} = \{1\}$ and $V_1^{(2)} = \{2\}$. And $\mathcal{V}_{\mathcal{T}_1} = \lb 3, 14 \rb_{\mathbb{N}}$, $\mathcal{V}_{\mathcal{T}_1} = \lb 15, 26 \rb_{\mathbb{N}}$.
+
+Tree $\mathcal{T}_{l_1}$ is filled first. Leader $1$ has $k = 3$ children, 
+giving $V_2^{(1)} = \{3, 4, 5\}$. For layer $V_3^{(1)}$, the 
+interleaved BFS assigns children by sibling rank $r$ across all parents 
+in $V_2^{(1)}$ before advancing to sibling rank $r+1$:
+\begin{equation*}
+\begin{gathered}
+    \underbrace{3 \to 6,\; 4 \to 7,\; 5 \to 8}_{r=1},\quad
+    \underbrace{3 \to 9,\; 4 \to 10,\; 5 \to 11}_{r=2},\\[6pt]
+    \underbrace{3 \to 12,\; 4 \to 13,\; 5 \to 14}_{r=3}.
+\end{gathered}
+\end{equation*}
+Since $V_3^{(1)}$ agents have no children left, tree $\mathcal{T}_{1}$ terminates with 
+$d = 3$ layers and $|\mathcal{V}_{\mathcal{T}_{1}}| = 13$.
+
+Tree $\mathcal{T}_{2}$ follows identically starting from leader $2$, yielding $V_2^{(2)} = \{15, 16, 17\}$ and $V_3^{(2)} = \{18, \ldots, 26\}$. Every edge $(i, p(i))$ satisfies $i > p(i)$, confirming the linear extension ordering. The total edge count is $|\mathcal{E}_n| = (26 - 2) + (2 - 1) = 25 = n - 1$, and the network capacity $\mathcal{N}_3 = 2 \cdot \frac{3^3 - 1}{2} = 26 = n$ is exactly met.
+\end{example} 
+
+\begin{remark}
+The proposed LDAG framework is arbitrarily scalable in the sense that additional agents can be incorporated for any network size $n$ by recursively extending the graph according to the layer assignment and branching rules in Definition \ref{CBRS: def/LDAG}. However, dynamic removal of agents is not explicitly addressed, as it would generally require online redistribution and re-indexing of descendants across layers during maneuvering.
+\end{remark}
+
+For any $(i,j) \in \mathcal{E}_n(t)$, the relative position and bearing vector are $\boldsymbol{p}_{ij} := \boldsymbol{p}_j - \boldsymbol{p}_i$ and $\boldsymbol{g}_{ij} := \frac{\boldsymbol{p}_{ij}}{\|\boldsymbol{p}_{ij}\|}$, respectively. In the next section, we will define the rigidity of the formation graph.
+% The projection matrix associated with each bearing is $P_{\boldsymbol{g}_{ij}} := I_2 - \boldsymbol{g}_{ij}\boldsymbol{g}_{ij}^{\top}$.
+
+\subsection{Rigidity of the Formation Graph}
+
+For maneuvering multi-agent systems in formation with minimum number of communication links, network graph rigidity is necessary. Network rigidity ensures that the whole formation can be maintained as a rigid body with few maintenance links (edges) $\hat{\mathcal{E}}_n(t) \subset \mathcal{E}_n(t)$, rather than the entire edge set $\mathcal{E}_n(t)$.  The network with LDAG structure from Definition~\ref{CBRS: def/LDAG} governs information flow such that each follower has exactly one parent, yielding a spanning tree with $n-1$ directed edges. A tree on $n$ vertices admits $n-2$ internal degrees of freedom beyond rigid-body motion, so the network is not rigid by considering only the initial tree edges alone. For network rigidity, at least $2n-3$ maintenance links are required, as highlighted for 2D plane minimal rigidity in \cite{anderson2003operations}.
+
+The sensing range $\lambda_i$ of each agent $i \in V_s$ induces edges to all agents within $\mathbb{B}(\boldsymbol{p}_i, \lambda_i)$, potentially including siblings within the same family, agents from different layers, or agents across different trees. Not all such edges contribute to a structured rigidity construction. We select a subset of sensed edges as \emph{maintenance links} $\hat{\mathcal{E}}_n(t)$ and state the conditions under which this subset yields a rigid formation.
+
+\begin{definition}[Maintenance Links and Formation Graph]
+\label{CBRS: def/formation_graph}
+Given the communication graph $\mathcal{G}_n(t)$ from Definition~\ref{CBRS: def/LDAG}, the set of maintenance links $\hat{\mathcal{E}}_n(t) \subseteq \mathcal{E}_n(t)$ and the formation graph $\hat{\mathcal{G}}_n(t) = (\mathcal{V}_n, \hat{\mathcal{E}}_n(t))$ are constructed as follows.
+ Let $i \in V_s^{(l)}$ with parent $p(i) \in V_{s-1}^{(l)}$ and sibling rank $\sigma_{p(i)}(i)$. A sensed edge $(i,j) \in \mathcal{E}_n(t)$ is admitted as a maintenance link $(i,j) \in \hat{\mathcal{E}}_n(t)$ if and only if the following holds:
+    \begin{enumerate}
+        \item If the edge $(i,j)$ follows the rules of LDAG, or
+        \item If first parent $p(i)$ is the $r^{th}$ ranked sibling in $V_{s-1}^{(l)}$ and $r < k$, then $i$ can only connect to the second parent $j$ of sibling rank $r+1$ in $V_{s-1}^{(l)}$ of the same tree $\mathcal{T}_{l}$, i.e., the edge $(i, j)$ is admitted,
+
+        \item Otherwise $i$ can only connect to the second parent $j$ of the sibling rank $1$ in $V_{s-1}^{(l')}$ of the adjacent tree $\mathcal{T}_{l'}, l' = l+1$, and the edge $(i, j)$ is admitted. When $l = n_l$ then $l' = 1$ for cyclic ordering. 
+    \end{enumerate}
+\end{definition}
+\begin{remark}
+Condition 3 for cross-family links, introduces cyclic cross-tree maintenance links between adjacent trees, preventing rigidity acquisition from being confined within individual trees. This cyclic interconnection increases the diversity of realizable minimally rigid formation shapes and avoids clustered formations localized around a individual trees.
+\end{remark}
+
+By construction, all initial tree edges from Definition~\ref{CBRS: def/LDAG} satisfy the LDAG conditions and belong to $\bar{\mathcal{E}}_n(0)$. As agents move, additional edges satisfying Definition~\ref{CBRS: def/formation_graph} needs to be achieved such that $|\hat{\mathcal{E}}_n(t)| = 2n-3$ and every child $i$ has two parents. We now formally state the rigidity conditions for maintenance links $\hat{\mathcal{E}}_n(t)$ under formation graph $\hat{\mathcal{G}}_n(t)$.
+
+\begin{definition}[Rigid Formation~{\cite{eren2004rigid}}]
+\label{CBRS: def/rigid_form}
+The formation graph $\hat{\mathcal{G}}_n(t)$ with agent positions $\boldsymbol{p}_i$, $i \in \mathcal{V}_n$, is \emph{rigid} in $\mathbb{R}^2$ if every smooth motion that preserves $\|\boldsymbol{p}_{ij}\|$ for all $(i,j) \in \hat{\mathcal{E}}_n(t)$ necessarily preserves the distance between every pair of agents.
+\end{definition}
+The formation graph rigidity can be assessed in terms of the set of maintenance links $\hat{\mathcal{E}}_n(t)$ which as follows.
+\begin{theorem}[Laman's Theorem~{\cite{anderson2003operations}}]
+\label{CBRS: thm/laman}
+The formation graph $\bar{\mathcal{G}}_n = (\mathcal{V}_n, \bar{\mathcal{E}}_n)$ is said to be rigid in $\mathbb{R}^2$ if and only if there exists a subset $\bar{\mathcal{E}}' \subseteq \bar{\mathcal{E}}_n$ with
+\begin{enumerate}
+    \item $|\bar{\mathcal{E}}'| = 2|\mathcal{V}_n| - 3$,
+    \item $|\bar{\mathcal{E}}''| \leq 2|\mathcal{V}(\bar{\mathcal{E}}'')| - 3$ for all non-empty $\bar{\mathcal{E}}'' \subseteq \bar{\mathcal{E}}'$,
+\end{enumerate}
+where $\mathcal{V}(\bar{\mathcal{E}}'')$ is the set of vertices incident to edges in $\bar{\mathcal{E}}''$.
+\end{theorem}
+Here the first condition prescribes the total maintenance links count with $\bar{\mathcal{E}}' = \bar{\mathcal{E}}_n$ and the second condition ensures that no subset of $m$ vertices carries more than $2m - 3$ edges, preventing redundant distance constraints within any subgraph. A formation graph satisfying Theorem~\ref{CBRS: thm/laman} with exactly $2n - 3$ edges is \emph{minimally rigid} (as highlighted and defined in \cite{anderson2003operations}) and removing any single maintenance link destroys rigidity.
+
+
+\begin{figure}[!h]
+\centering
+\includegraphics[scale = 0.2]{ieee_TCNS/Main/Figures/diagram_2.png}
+\caption{Illustration of Henneberg vertex addition sequence for the formation graph.}
+\label{CBRS: fig/hen_graph}
+\end{figure}
+
+
+A classical constructive method for building minimally rigid graphs in $\mathbb{R}^2$ is the Henneberg vertex addition sequence~\cite{anderson2003operations}. Starting from a single edge, the graph is grown incrementally by ensuring every new vertex in graph adds two new edges. Together, these generate all minimally rigid graphs in $\mathbb{R}^2$. In our setting, each follower joining the formation performs a vertex addition as it enters with initial single tree edge $(i, j_1)$ as per LDAG rules and acquires one cross-family edge $(i, j_2)$, such that $j_2 \not \in S_{j_1}$ and it admits as a maintenance link using Definition \ref{CBRS: def/formation_graph} (shown as black arrows in Fig. \ref{CBRS: fig/hen_graph}). We formalize this procedure for our usecase as follows.
+
+\begin{definition}[Vertex Addition]
+\label{CBRS: def/vertex_addition}
+Given a minimally rigid formation graph $\bar{\mathcal{G}}_m = (\mathcal{V}_m, \bar{\mathcal{E}}_m)$ on $m$ vertices in $\mathbb{R}^2$, a \emph{vertex addition} appends a new vertex $i \in V_s^{(l)}$ with exactly two maintenance links: one to its tree parent $p(i) = j_1 \in V_{s-1}^{(l)}$ and one to a cross-family agent $j_2 \in V_{s-1}^{(l')}$ as per the conditions in Definition \ref{CBRS: def/formation_graph}, such that $\boldsymbol{p}_{j_2} \in \mathbb{B}(\boldsymbol{p}_i, \lambda_s)$. The resulting graph $\bar{\mathcal{G}}_{m+1} = (\mathcal{V}_m \cup \{i\},\ \bar{\mathcal{E}}_m \cup \{(i,j_1), (i,j_2)\})$ is minimally rigid.
+\end{definition}
+
+\begin{remark}[Rigidity Gap]
+\label{CBRS: rem/rigidity_gap}
+The LDAG tree from Definition~\ref{CBRS: def/LDAG} contributes $n - 1$ edges to $\bar{\mathcal{E}}_n(0)$. Theorem~\ref{CBRS: thm/laman} requires $2n - 3$ for minimal rigidity, a deficit of $n - 2$ edges. Each follower must therefore acquire exactly one cross-family maintenance link to an agent in $V_{s-1}$, constituting a vertex addition in the sense of Definition~\ref{CBRS: def/vertex_addition} and also follows Theorem \ref{CBRS: thm/laman} for rigid formation, as every subgraph consisting of three vertices always have less than or equal to three maintenance links.
+\end{remark}
+
+Once $\bar{\mathcal{G}}_n(t')$ is rigid at some finite $t' \in \mathbb{R}^+$, the desired formation shape is specified by non-parallel bearing vectors $\boldsymbol{g}_{ij}^d$ for all $(i,j) \in \bar{\mathcal{E}}_n(t')$. Rigidity guarantees that this bearing assignment, together with the known leader positions, determines a unique spatial shape with minimum number of communication links. However, the network rigidity must be acquired with inter-agent collision avoidance. Thus, we next define the inter-agent safety and collision avoidance using collision-cone control barrier functions. 
+
+\subsection{Inter-Agent Collision Avoidance}
+
+During the rigidity acquisition, agents move to acquire cross-family maintenance links. These transient motions may bring agents into close proximity, introducing collision risk. Therefore, we next formalize the safety requirement and introduce the control tool that enforces collision avoidance.
+
+\begin{definition}[Inter-Agent Collision Avoidance]
+\label{CBRS: def/collision_avoidance}
+The multi-agent system satisfies inter-agent collision avoidance if
+\begin{equation}
+    \|\boldsymbol{p}_{ik}(t)\| \geq r_{ik}^a, \quad \forall\, i, k \in \mathcal{V}_n,\; i \neq k,\; \forall\, t \geq 0,
+    \label{CBRS: eqn/safety}
+\end{equation}
+where $r_{ik}^a \in \mathbb{R}^+$ is the minimum safe distance between agents $i$ and $k$.
+\end{definition}
+
+To enforce \eqref{CBRS: eqn/safety} at all times, we employ the Collision Cone Control Barrier Function (C3BF) from~\cite{tayal2024collision}. For any agent pair $(i,k)$ governed by the dynamics~\eqref{CBRS: eqn/sys}, we define the obstacle's (other fellow agent's) relative position as $\boldsymbol{p}_{\mathrm{rel}} := \boldsymbol{p}_k - \boldsymbol{p}_i$, relative velocity as $\boldsymbol{v}_{\mathrm{rel}} := \boldsymbol{v}_k - \boldsymbol{v}_i$, and the half-angle of the collision cone as
+\begin{equation}
+    \cos\phi = \frac{\sqrt{\|\boldsymbol{p}_{\mathrm{rel}}\|^2 - (r_{ik}^a)^2}}{\|\boldsymbol{p}_{\mathrm{rel}}\|}.
+    \label{CBRS: eqn/cone_angle}
+\end{equation}
+Using the above, the C3BF candidate for agent $i$, against obstacle as agent $k$ is defined as
+\begin{equation}
+    b_{ik}(\boldsymbol{p}_{\mathrm{rel}}, \boldsymbol{v}_{\mathrm{rel}}) := \langle \boldsymbol{p}_{\mathrm{rel}},\, \boldsymbol{v}_{\mathrm{rel}} \rangle + \|\boldsymbol{p}_{\mathrm{rel}}\|\, \|\boldsymbol{v}_{\mathrm{rel}}\|\, \cos\phi,
+    \label{CBRS: eqn/c3bf}
+\end{equation}
+and the associated safe set is $\mathcal{C}_{ik} := \{(\boldsymbol{p}_{\mathrm{rel}}, \boldsymbol{v}_{\mathrm{rel}}) \in \mathbb{R}^2 \times \mathbb{R}^2 : b_{ik}(\boldsymbol{p}_{\mathrm{rel}}, \boldsymbol{v}_{\mathrm{rel}}) \geq 0\}$. Similarly, the boundary set $\partial\mathcal{C}_{ik} := \{(\boldsymbol{p}_{\mathrm{rel}}, \boldsymbol{v}_{\mathrm{rel}}) \in \mathbb{R}^2 \times \mathbb{R}^2 : b_{ik}(\boldsymbol{p}_{\mathrm{rel}}, \boldsymbol{v}_{\mathrm{rel}}) = 0\}$. Let us consider system's state $\boldsymbol{x}_i(t) = [\boldsymbol{p}_{i}(t)^{\top},\ \boldsymbol{v}_{i}(t)^{\top}]^{\top}$. The following theorem details the construction of C3BF-QP formulation for the safety controller.
+
+\begin{theorem}
+\label{CBRS: thm/c3bf}
+Given the safe set $\mathcal{C}_{ik}$, using the C3BF $b_{ik}$ as in \eqref{CBRS: eqn/c3bf}, with $\frac{\partial b_{ik}}{\partial \boldsymbol{x}_i} \neq [\boldsymbol{0}^{\top},\ \boldsymbol{0}^{\top}]$ for all $\boldsymbol{x}_i \in \partial\mathcal{C}_{ik}$, if $b_{ik}(\boldsymbol{x}_i(0)) \geq 0$ and the control input $\boldsymbol{u}_i$ is computed as
+\begin{align}
+    \boldsymbol{u}_i &= \underset{\boldsymbol{q}_i \in \mathbb{R}^2}{\arg\min} \; \frac{1}{2}\|\boldsymbol{q}_i\|^2, \nonumber \\
+    &\text{s.t.} \quad L_{f_i} b_{ik}(\boldsymbol{x}_i) + L_{h_i} b_{ik}(\boldsymbol{x}_i)\, \boldsymbol{q}_i + \kappa(b_{ik}(\boldsymbol{x}_i)) \geq 0,
+    \label{CBRS: eqn/cbf_qp}
+\end{align}
+where $L_{f_i} b_{ik}$ and $L_{h_i} b_{ik}$ are the Lie derivatives along \eqref{CBRS: eqn/sys}, represented as $\dot{\boldsymbol{x}}_i = f_i({\boldsymbol{x}_i}) + h_i({\boldsymbol{x}_i})\boldsymbol{u}_i$, and $\kappa$ is an extended class-$\mathcal{K}_{e}$ function, then $\mathcal{C}_{ik}$ is forward invariant and the safety condition \eqref{CBRS: eqn/safety} holds for the pair $(i, k), \forall t \geq 0$.
+\end{theorem}
+
+\begin{proof}
+The function $b_{ik}$ is a valid CBF for the system~\eqref{CBRS: eqn/sys}; see \cite[Theorem~1]{tayal2024collision}. Forward invariance of $\mathcal{C}_{ik}$ follows from \cite[Theorem~1]{ames2019control}.
+\end{proof}
+
+Geometrically, the constraint $b_{ik}(\boldsymbol{x}_i) \geq 0$ ensures that the relative velocity $\boldsymbol{v}_{\mathrm{rel}}$ of agent $k$ (obstacle) remains outside the collision cone defined by the half-angle $\phi$ in \eqref{CBRS: eqn/cone_angle}. Agent $i$ approaching on a collision course are steered away before $\|\boldsymbol{p}_{ik}(t)\|$ violates $r_{ik}^a$ margin. 
+
+The above setup considers the pairwise safety interaction between agent $i$ and another agent $k$. In the distributed setting, every agent $i \in \mathcal{V}_F$ constructs such collision cones for all agents within its local vicinity, which is presented in Subsection \ref{CBRS: ssec/IVB}. The set of collision cones are used to compute a safe velocity direction in the pursuit of rigidity acquisition.
+
+With the rigidity conditions and safety defined, now we formulate the main problem.
+
+\subsection{Problem Formulation}
+
+Given the LDAG network from Definition~\ref{CBRS: def/LDAG}, each follower has a single tree parent, contributing $n-1$ maintenance links to $\bar{\mathcal{E}}_n(0)$. And, by Theorem~\ref{CBRS: thm/laman}, minimal rigidity in $\mathbb{R}^2$ requires $2n - 3$ links, leaving a deficit of $n-2$ edges (Remark~\ref{CBRS: rem/rigidity_gap}). So, our main goal is that each follower acquires one cross-family maintenance link via vertex addition (Definition~\ref{CBRS: def/vertex_addition}), an operation that requires the agent to enter the sensing proximity (due to the limited sensing range) of the requisite second parent. Since this acquisition occurs while agents are in motion, inter-agent safety must be enforced throughout. All the above objectives can be structured as below.
+
+\begin{problem}
+\label{CBRS: prob/main}
+Given a multi-agent system governed by~\eqref{CBRS: eqn/sys} on the interleaved LDAG $\mathcal{G}_n(t)$ (as in Definition~\ref{CBRS: def/LDAG}) with formation graph $\hat{\mathcal{G}}_n(t) = (\mathcal{V}_n, \hat{\mathcal{E}}_n(t))$ (as in Definition~\ref{CBRS: def/formation_graph}) and sensing ranges $\lambda_i \in \mathbb{R}^+, \forall i \in \mathcal{V}_{F} $, design a distributed control law such that the following conditions are satisfied.
+\begin{enumerate}
+    \item[(i)] \textit{Rigidity Acquisition:} There exists a finite $t' \in \mathbb{R}^+$ such that $|\bar{\mathcal{E}}_n(t')| = 2n - 3$ and the formation graph $\bar{\mathcal{G}}_n(t')$ is rigid, i.e., satisfies the conditions of Theorem~\ref{CBRS: thm/laman};
+    \item[(ii)] \textit{Safety:} Inter-agent collision avoidance is ensured as in Definition~\ref{CBRS: def/collision_avoidance};
+    \item[(iii)] \textit{Scalability:} Objectives (i) and (ii) hold for any network size $n$ accommodated by the formation graph of Definition~\ref{CBRS: def/formation_graph}, without re-tuning the control gains.
+\end{enumerate}
+\end{problem}
+To address Problem~\ref{CBRS: prob/main}, we next propose a hierarchical splay formation strategy over the LDAG network that formally guarantees rigidity acquisition through structured cross-family link establishment. The corresponding rigidity analysis and sufficient sensing conditions are presented in the following section, while collision-free rigidity acquisition under the proposed splay formation is addressed in Section \ref{CBRS: sec/IV} using the distributed CBF-QP framework.
+% \subsection{Problem Formulation}
+% \label{subsec:problem formulation}
+
+% Consider the multi-agent system of $n$ agents operating on the interleaved layered DAG architecture $\mathcal{G}_n(t)$, governed by the dynamics \eqref{CBRS: eqn/sys}. The system is required to safely acquire a bearing rigid communication graph and track a desired unique formation, specified by the predefined leader trajectories $\boldsymbol{p}_l^d(t)$ for $l \in \mathcal{V}_L$ and the desired bearing vectors $\boldsymbol{g}_{ij}^d$ for $(i,j) \in \mathcal{E}_n(t)$. The unique formation of the multi-agent system is characterized by a desired position configuration vector $\boldsymbol{p}^d \in \mathbb{R}^{2n}$, defined as
+% \begin{equation}
+%     \boldsymbol{p}^d := \big[ (\boldsymbol{p}_1^d)^{\top}, \dots, (\boldsymbol{p}_n^d)^{\top} \big]^{\top},
+% \end{equation}
+% where $\boldsymbol{p}_i^d$ denotes the desired spatial coordinate for agent $i \in \mathcal{V}_n$. Initially, the graph may not be bearing rigid, and followers may possess only a single parent. The challenge is to acquire additional communication edges to achieve rigidity while guaranteeing inter-agent collision avoidance. To formally define the formation and safety objectives, we first characterize the local neighborhood and admissible sensing topologies.
+
+% \begin{definition}[Parent Set]
+% For any follower $i \in \mathcal{V}_F$, the time-varying parent set is defined as the subset of agents from which $i$ receives information:
+% \begin{equation}
+%     \mathcal{N}_i(t) = \{j \in \mathcal{V}_n : (i,j) \in \mathcal{E}_n(t)\}.
+% \end{equation}
+% The cardinality $|\mathcal{N}_i(t)|$ denotes the in-degree of agent $i$.
+% \end{definition}
+
+% To track a spatial coordinate exclusively using bearing measurements, an agent requires multiple non-degenerate geometric references.
+
+% \begin{definition}[Admissible Bearing Pair]
+% For a follower $i \in \mathcal{V}_F$ with parents $j_1, j_2 \in \mathcal{N}_i(t)$, the bearing pair $(\boldsymbol{g}_{ij_1}, \boldsymbol{g}_{ij_2})$ is admissible if the vectors are non-parallel, satisfying $P_{\boldsymbol{g}_{ij_1}} \boldsymbol{g}_{ij_2} \neq \boldsymbol{0}$, where $P_{\boldsymbol{g}_{ij_1}} = I_2 - \boldsymbol{g}_{ij_1}\boldsymbol{g}_{ij_1}^{\top}$. The set of all admissible bearing pairs for agent $i$ is denoted $\mathcal{Y}_i(t)$.
+% \end{definition}
+
+% Using these admissible pairs, we establish the topological condition necessary for the network to uniquely determine its geometric shape.
+
+% \begin{definition}[Bearing Rigid Graph]
+% The graph $\mathcal{G}_n(t)$ is bearing rigid if every follower $i \in \mathcal{V}_F$ has in-degree $|\mathcal{N}_i(t)| \geq 2$ and possesses at least one admissible bearing pair $(\boldsymbol{g}_{ij_1}, \boldsymbol{g}_{ij_2}) \in \mathcal{Y}_i(t)$ \cite{zhao2016localizability, eren2004operations}.
+% \end{definition}
+
+% The transition from a bearing-constrained topology to a unique spatial formation is established by the following lemma.
+
+% \begin{lemma}[Unique Formation]
+% Given a bearing rigid graph $\mathcal{G}_n(t)$ with leaders $l \in \mathcal{V}_L$ at distinct positions $\boldsymbol{p}_l^d$, the spatial position of each follower is uniquely determined. If the bearing tracking error vanishes, i.e., $\boldsymbol{g}_{ij}(t) \to \boldsymbol{g}_{ij}^d$ for all $(i,j) \in \mathcal{E}_n(t)$, then the position tracking error also vanishes, $\boldsymbol{p}_i(t) \to \boldsymbol{p}_i^d$ for all $i \in \mathcal{V}_F$ \cite{zhao2016localizability}.
+% \end{lemma}
+
+% While achieving the desired formation, the agents must physically navigate the workspace without collisions. We define inter-agent safety as follows.
+
+% \begin{definition}[Inter-Agent Collision Avoidance]
+% The multi-agent system satisfies inter-agent safety if the minimum Euclidean distance between any distinct agents $i, k \in \mathcal{V}_n$ is strictly lower-bounded:
+% \begin{equation}
+%     \|\boldsymbol{p}_{ik}(t)\| \geq r_{ik}^a, \quad \forall t \geq 0,
+% \end{equation}
+% where $r_{ik}^a > 0$ is the prescribed minimum safe distance.
+% \end{definition}
+
+% To enforce this safety constraint during the transient phase of rigidity acquisition and formation tracking, we utilize the framework of Control Barrier Functions (CBFs).
+
+% \begin{definition}[Control Barrier Function]
+% Consider a safe set $\mathcal{C} = \{x : h(x) \geq 0\}$ and an affine control system $\dot{x} = f(x) + g(x)u$. The continuously differentiable function $h$ is a Control Barrier Function (CBF) if there exists an extended class-$\mathcal{K}$ function $\kappa$ such that $\sup_{u} \big[ L_f h(x) + L_g h(x) u + \kappa(h(x)) \big] \geq 0$ for all $x \in \mathcal{C}$. Any Lipschitz continuous controller satisfying this inequality renders the set $\mathcal{C}$ forward invariant \cite{ames2019control}.
+% \end{definition}
+
+% For the specific case of inter-agent collision avoidance, we map the geometric safety constraint into a valid CBF using the collision cone formulation.
+
+% \begin{lemma}[Collision Cone CBF]
+% For any agent pair $i, k \in \mathcal{V}_n$ with relative position $\boldsymbol{p}_{\text{rel}} = \boldsymbol{p}_k - \boldsymbol{p}_i$ and relative velocity $\boldsymbol{v}_{\text{rel}} = \dot{\boldsymbol{p}}_k - \dot{\boldsymbol{p}}_i$, define the function:
+% \begin{equation}
+%     h_{ik}(x) = \langle \boldsymbol{p}_{\text{rel}}, \boldsymbol{v}_{\text{rel}} \rangle + \|\boldsymbol{p}_{\text{rel}}\| \|\boldsymbol{v}_{\text{rel}}\| \cos\phi,
+% \end{equation}
+% where $\cos\phi = \frac{\sqrt{\|\boldsymbol{p}_{\text{rel}}\|^2 - (r_{ik}^a)^2}}{\|\boldsymbol{p}_{\text{rel}}\|}$. Then $h_{ik}$ is a valid CBF \cite{tayal2024collision}. Consequently, a CBF-QP safety filter guarantees $h_{ik}(x(t)) \geq 0$ for all $t \geq 0$ by minimally modifying any nominal reference input.
+% \end{lemma}
+
+% To ensure distributed execution and define the initial network topology prior to rigidity acquisition, we impose the following operational assumptions.
+
+% \begin{assum}[Sensing]
+% Each agent $i \in V_s$ can instantaneously measure the relative position and velocity of (a) its designated parents $j \in \mathcal{N}_i(t)$, and (b) any agent $k \in \mathcal{V}_n$ located within its sensing ball $\mathbb{B}(\boldsymbol{p}_i, \lambda_s)$.
+% \end{assum}
+
+% \begin{assum}[Leader Trajectory]
+% All leader agents $l \in \mathcal{V}_L$ track predefined trajectories moving with a common, constant velocity $\boldsymbol{v}_l$.
+% \end{assum}
+
+% \begin{assum}[Initial Graph]
+% At time $t=0$, every follower $i \in \mathcal{V}_F$ has at least one parent, satisfying $|\mathcal{N}_i(0)| \geq 1$.
+% \end{assum}
+
+% Based on the established framework, the formal control objective is stated as follows.
+
+% \begin{problem}
+% Given a multi-agent system operating on the interleaved layered DAG architecture, governed by dynamics \eqref{ETRP: sys}, and satisfying Assumptions 1--3, design a decentralized control law $\boldsymbol{u}_i$ for all $i \in \mathcal{V}_F$ such that:
+% \begin{enumerate}[label=(\roman*)]
+%     \item \textit{Safety:} The inter-agent collision avoidance constraint $\|\boldsymbol{p}_{ik}(t)\| \geq r_{ik}^a$ holds for all distinct $i, k \in \mathcal{V}_n$ and for all $t \geq 0$.
+%     \item \textit{Rigidity Acquisition:} There exists a finite time $t' \in \mathbb{R}^+$ such that $\mathcal{G}_n(t')$ is bearing rigid, achieving $|\mathcal{N}_i(t')| \geq 2$ with $(\boldsymbol{g}_{ij_1}, \boldsymbol{g}_{ij_2}) \in \mathcal{Y}_i(t')$ for every follower $i \in \mathcal{V}_F$.
+%     \item \textit{Scalability:} The synthesized control law strictly enforces guarantees (i) and (ii) for any network size $n$ satisfying the layered DAG parameterization without requiring re-tuning of controller gains.
+% \end{enumerate}
+% \end{problem}
+
+
+\section{Splay Formation for Rigidity Acquisition}
+\label{CBRS: sec/splay}
+To solve Problem \ref{CBRS: prob/main} scalably for any network size $n$, we must constrain the spatial geometry of the interleaved LDAG to maximize the network capacity while strictly satisfying the inter-agent safety bound as in \eqref{CBRS: eqn/safety} and the minimal rigidity condition as in Definiton \ref{CBRS: def/rigid_form}. 
+
+For achieving the requisite $n-2$ maintenance links as per the Laman's Theorem (Theorem \ref{CBRS: thm/laman}), agents can get stuck in the pursuit of network rigidity acquisition while maintaining inter-agent safety. We avoid the deadlock by defining \emph{Splay formation} for the agents in the Recursive Directed Star tree structure as defined in Definition \ref{CBRS: def/LDAG}. Splay formation which ensures a formation with required safety and network rigidity is defined as follows.
+\begin{definition}[Splay Formation over LDAG]
+\label{CBRS: def/splay_form} 
+Consider an Interleaved LDAG $\mathcal{G}_n(t)$ as defined in Definition~\ref{CBRS: def/LDAG}. 
+The agents are said to achieve a \textit{splay formation} if, for each tree $\mathcal{T}_l(t)$ and for every agent $j \in V_s^{(l)}$, $s \in \lb 1, d-1 \rb_{\mathbb{N}}$, the children in $\mathcal{S}_j(t)$ are positioned uniformly on a circle of radius $\eta_s \in \mathbb{R}^+$ centered at $j$. Also, all the leaders $l \in \mathcal{V}_{L}$ in the ring formation, are positioned uniformly on a circle of radius $\eta_0$, centered at the origin of the global frame.
+\end{definition}
+\begin{remark}
+The leaders $l\in\mathcal{V}_L$ are not dynamically controlled within the proposed framework and are assumed to be preassigned at fixed positions forming a splay (uniform ring) configuration of radius $\eta_0$ centered at the origin of the global frame. Consequently, the control objective is restricted to organizing the follower agents relative to these prescribed leader positions.
+\end{remark}
+Given $\sigma_j(i) \in \lb 1, k \rb_{\mathbb{N}}$ as the sibling rank of agent $i \in \mathcal{S}_j(t)$. Then the position of each child $i$ in the splay formation is given by
+\begin{equation}
+\boldsymbol{p}_i(t) = \boldsymbol{p}_j(t) + \eta_s 
+\begin{bmatrix}
+\cos\left( \frac{2\pi (\sigma_j(i)-1)}{k} + \theta_j(t) \right) \\
+\sin\left( \frac{2\pi (\sigma_j(i)-1)}{k} + \theta_j(t) \right)
+\end{bmatrix},
+\label{CBRS: eqn/splay}
+\end{equation}
+where $\theta_j(t) \in \mathbb{R}$ is an orientation offset associated with agent $j$'s local frame. This construction is applied recursively across layers due to the Recursive Directed Star tree structure, i.e., moving from layer $s$, each agent $i \in S_j(t), j \in V_s^{(l)},i \in V_{s+1}^{(l)}$ serves as the splay center for its own children in $\mathcal{S}_i(t)$ using radius $\eta_{s+1}$ in \eqref{CBRS: eqn/splay} and so on. Next, we define the conditions under which splay formation ensures both inter-agent safety and network rigidity.
+
+At the desired splay state equilibrium, the sibling set $\mathcal{S}_j$ of parent $j \in V_{s}^{(l)}$ forms a regular polygon of $k$ sides on a circular orbit with angular separation $2\pi/k$. Therefore, we need to bound the orbital geometry to guaranty the acquisition of cross-family maintenance links, required for network rigidity as per Definition \ref{CBRS: def/formation_graph}.
+Also, for inter-agent safety, we need to shrink the local orbit radius $\eta_s$ for every local star formed by $S_j, j \in \mathcal{V}_s^{(l)}$ with progression of layers so that the maximum number of agents can be accommodated in the rigid graph with required safety margin. This is formulated as follows.
+\begin{definition}[Geometric Orbit Decay]
+The orbit radius $\eta_s$ for the agents in layer $V_s^{(l)}, \forall l \in \mathcal{V}_{L},$ is said to satisfy \emph{Geometric Orbit Decay} if
+\begin{equation}
+    \eta_{s} = \eta_0 \alpha^{s}, \quad \forall s \in \lb 1, d-1 \rb_{\mathbb N},
+\end{equation}
+where $\alpha \in (0,1)$ is the radial decay rate.
+\end{definition}
+Since leader agents have no parents, we define their parent as the virtual zero node $p(l)=0$ and denote the set of all leaders by $\mathcal{S}_0(t)$ for notational consistency with follower families. Using the geometric decay structure on the orbit radius $\eta_s$, the safety constraints are formulated for the LDAG network, comprising of $n$ agents and $k$ branching factor as follows.
+\begin{lemma}[Geometric Safety Constraints]
+\label{CBRS: lem/safety}
+In the splay formation, the inter-agent safety for the LDAG network $\mathcal{G}_n(t)$ as in Definition \ref{CBRS: def/collision_avoidance} is satisfied with the same safety margin $r^a = r_{ij}^a$ for any $i, j \in \mathcal{V}$ if for any agent $i \in V_s^{(l)}$, the parent's $p(i) \in V_{s-1}^{(l)}$ orbit radius $\eta_{s-1}$, and the decay rate $\alpha$ obey the following bounds, $\forall s \in \lb 1, d \rb_{\mathbb N}, \forall l \in \mathcal{V}_{L}$:
+\begin{align}
+    &\eta_{s-1} > \max \Big\{r^a, \frac{r^a}{2\sin(\pi/k)}, \frac{r^a}{2\big(\frac{1}{\alpha}\sin\left(\frac{\pi}{k}\right) - 1\big)}\Big\}, \nonumber \\
+    &\eta_0 >\frac{r^a}{2\big( \sin(\frac{\pi}{n_l}) - \alpha_c\big)}, \alpha_c = \frac{\alpha - \alpha^d}{1 - \alpha}.
+    \label{eq:safety_bounds}
+\end{align}
+\end{lemma}
+\begin{proof}
+For intra-family safety in each local star formed by agents $i, m \in S_{p(i)}(t)$, parent-children $(i,p(i))$ separation by $\eta_s \geq r^a$ or adjacent siblings $i, m,$ on orbit $\eta_{s-1}$ are separated by
+\begin{equation}
+    \|\boldsymbol{p}_{im}\| = 2\eta_{s-1} \sin\left(\frac{\pi}{k}\right).
+\end{equation}
+Enforcing $\|\boldsymbol{p}_{im}\| \geq r^a$ together with parent-children separation yields the first two terms in the first inequality. For cross-family safety in the same tree $\mathcal{T}_l$, consider parent $p(i) = j_1\in V_{s-1}^{(l)}$, and another agent $j_2\in V_{s-1}^{(l)}$, sharing a common grandparent $j_1, j_2 \in S_{p(j_1)}$, separated by $\|\boldsymbol{p}_{j_1 j_2}\| = 2\eta_{s-2}\sin(\pi/k)$. The cumulative radial intrusion from the children orbit of $i \in S_{j_1}$ and $m \in S_{j_2}$ is $2\eta_{s-1}$. Therefore, for inter-agent safety for pair $(i, m)$ 
+\begin{equation}
+    \begin{split}
+        \|\boldsymbol{p}_{im}\| &\geq \|\boldsymbol{p}_{j_1 j_2}\| - 2\eta_{s-1} \\
+        &=2\eta_{s-2}\sin(\pi/k) - 2\eta_{s-1}
+    \end{split}
+\end{equation}
+Bounding this strictly by $r^a$ yields the third term in the first inequality.
+For cross-family safety but with different tree, the cumulative radial intrusion between two adjacent trees ($l, l'$) can be calculated as the geometric series sum as $\eta_c^{ll'} = 2\sum_{s=1}^{d-1} \eta_l$. So, for inter-agent safety between any $i \in V_{\mathcal{T}_l}$ and $m \in V_{\mathcal{T}_{l'}}$, $r_{im}^a \leq 2\eta_0sin(\frac{\pi}{n_l}) - \eta_c^{ll'}$. Bounding this strictly by $r^a$, and simplifying $\eta_c^{ll'} = \frac{\eta_0\alpha - \eta_0\alpha^d}{1 - \alpha}$ yields the last inequality.
+\end{proof}
+Next, we derive $\alpha$ for a given $\eta_0$ in the following example.
+\begin{example}
+    Consider the LDAG network $\mathcal{G}_n(t)$ with the parameters as $\eta_0 = 25, r^a = 2, k=6, n_l = 4, d=3$. For $k=6$, $\max\{r^a, \frac{r^a}{2\sin(\pi/k)}\} = 2$. Let $s=3$ and derive the bounds for the first inequality in \eqref{eq:safety_bounds}:
+    \begin{align}
+        \eta_2 = 25\alpha^2 > 2 &\Rightarrow \alpha > \sqrt{\frac{2}{25}} = 0.28, \nonumber \\
+        \eta_2 = 25\alpha^2 > \frac{2}{\frac{1}{\alpha} - 2} &\Rightarrow 25\alpha - 50\alpha^2 - 2 > 0, \nonumber \\
+        &\Rightarrow 0.1 < \alpha <0.4, \nonumber
+    \end{align}
+    Consequently for the second inequality in \eqref{eq:safety_bounds}:
+    \begin{align}
+        \eta_0 = 25 > \frac{1}{0.707 - \alpha_c} &\Rightarrow \alpha^2 + \alpha  -0.6671 < 0, \nonumber \\
+        &\Rightarrow 0 < \alpha < 0.4416. \nonumber
+    \end{align}
+    Similarly, for $s=1,2$, the inequalities results in $\alpha > \max\{0.08, 0.28, 0.1\} = 0.28$ and $\alpha < \min\{0.48, 0.46, 0.4, 0.4416\} = 0.4$. So, the maximal decay rate $\alpha = 0.4$ ensures inter-agent safety in the splay formation.
+\end{example}
+Apart from inter-agent safety, the splay formation should achieve network rigidity as well. The required constraints on sensing range $\lambda$ is discussed as next.
+\begin{lemma}[Rigidity Acquisition Threshold for Same Tree]
+\label{CBRS: lem/rigidity_st}
+At the splay state, every follower $i \in V_s^{(l)} (s>1)$ acquires a cross-family maintenance link to a second parent $j_2 \in V_{s-1}^{(l)}$ ($|\mathcal{N}_i| \geq 2$), satisfying the condition (2) of Formation Graph Definition \ref{CBRS: def/formation_graph} (same tree cross-family link) if the sensing range satisfies:
+\begin{equation}
+    \lambda_i \geq \eta_{s-2}\left(2\sin\left(\frac{\pi}{k}\right) + \alpha\right),
+    \label{eq:rigidity_st}
+\end{equation}
+such that $\eta_{s-1} \leq \lambda_{i}$.
+\end{lemma}
+
+\begin{proof}
+For the child $i$ in splay state using $\eta_{s-1} \leq \lambda_i$ with respect to parent $j_1 \in V_{s-1}^{(l)}$, the nearest adjacent parent $j_2 \in V_{s-1}^{(l)}$ is at $\|\boldsymbol{p}_{j_1 j_2}\| = 2\eta_{s-2}\sin(\pi/k)$ from $j_1$. By the triangle inequality, the distance from $i$ at radius $\eta_{s-1} = \alpha\eta_{s-2}$ to $j_2$ is bounded by
+\begin{equation}
+    \begin{split}
+        \|\boldsymbol{p}_{i j_2}\| &\leq \|\boldsymbol{p}_{j_1 j_2}\| + \|\boldsymbol{p}_{i j_1}\| \\
+        &= 2\eta_{s-2}\sin\left(\frac{\pi}{k}\right) + \alpha\eta_{s-2}.
+    \end{split}
+\end{equation}
+Bounding the required distance by $\lambda_i$ gives the inequality.
+\end{proof}
+Choosing the agent's sensor such that $\lambda_i$ is greater than or equal to this bound guaranties detection of the second parent, thereby establishing cross family links in the same tree. For the case when the link is across adjacent trees is discussed next.
+\begin{lemma}[Rigidity Acquisition Across Different Tree]
+\label{CBRS: lem/rigidity_dt}
+At the splay state, every follower $i \in V_s^{(l)} (s>1)$ acquires a cross-family maintenance link to a second parent $j_2 \in V_{s-1}^{(l')}$ (where $(l,l')$ are adjacent trees), satisfying the condition (3) of Formation Graph Definition \ref{CBRS: def/formation_graph} (adjacent tree cross-family link) if the sensing range satisfies:
+\begin{equation}
+    \lambda_i \geq 2\eta_0\sin(\frac{\pi}{n_l}) + 2\sum_{r=1}^{s-2}\eta_r + \eta_{s-1},
+    \label{eq:rigidity_dt}
+\end{equation}
+such that $\eta_{s-1} \leq \lambda_{i}$.
+\end{lemma}
+
+\begin{proof}
+ Similarly to the Proof for Lemma \ref{CBRS: lem/rigidity_st}, we can bound
+ \begin{equation}
+    \begin{split}
+        \|\boldsymbol{p}_{i j_2}\| &\leq \|\boldsymbol{p}_{ij_1}\| + \|\boldsymbol{p}_{j_1l}\| + \|\boldsymbol{p}_{ll'}\| + \|\boldsymbol{p}_{l'j_2}\|\\
+        &= \eta_{s-1} + \sum_{r=1}^{s-2}\eta_r + 2\eta_0\sin(\frac{\pi}{n_l}) + \sum_{r=1}^{s-2}\eta_r.
+    \end{split}
+\end{equation}
+Bounding the required distance by $\lambda_i$ gives the inequality.
+\end{proof}
+Next, for any arbitrary network size $n$, the graph assignment algorithm must employ an optimal branching factor $k^*$ that minimizes the sensing range requirement (as in Lemma \ref{CBRS: lem/rigidity_st}) while guaranteeing physical safety (as in Lemma \ref{CBRS: lem/safety}). We consider the constraints on the branching factor $k$ with the following example.
+\begin{table}[h]
+\centering
+\caption{Safety and sensing constraints for different branching factors}
+\label{CBRS: tab/k_constraints}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Branching Factor $k$} & \textbf{Safety Constraint} & \textbf{Sensing Constraint} \\
+\hline
+3 & $r^a < 4$ & $\lambda_i > 21.32$ \\
+\hline
+4 & $r^a < 4$ & $\lambda_i > 18.14$ \\
+\hline
+k^* = 5 & $r^a < 3.75$ & $\lambda_i > 15.76$ \\
+\hline
+6 & $r^a < 2$ & $\lambda_i > 14$ \\
+\hline
+7 & $r^a < 0.67$ & $\lambda_i > 12.68$ \\
+\hline
+\end{tabular}
+\end{table}
+\begin{example}
+    Consider the LDAG network $\mathcal{G}_n(t)$ with the parameters as $\eta_0 = 25, n_l = 4, d=3, \alpha = 0.4$. We need to determine the optimal branching factor $k^*$ which maximizes feasible safety margin $r^a$ and minimizes smallest feasible agent $i$'s sensing range $\lambda_i$. For $s=3$, we have bounds for \eqref{eq:safety_bounds}:
+    \begin{align}
+        \eta_2 = 4 > \frac{r^a}{2\sin (\frac{\pi}{k})} \Rightarrow \sin(\frac{\pi}{k}) > \frac{r^a}{8}, r^a < 4, \nonumber \\   
+        \sin(\frac{\pi}{k}) > \alpha\big(\frac{r^a}{8} + 1\big) = \frac{r^a}{20} + 0.4, \nonumber
+    \end{align}
+    and for \eqref{eq:rigidity_st}, $\sin(\frac{\pi}{k}) \leq \frac{\lambda_i - 4}{20}$, we can observe the trade-off in Table \ref{CBRS: tab/k_constraints} and $k^* = 5$ for $s=3$. Similarly, together with the bounds for $s=1,s=2$, we can conclude the optimal branching factor. 
+\end{example}
+Now, we propose the control methodology to achieve the required Splay formation as in Definition \ref{CBRS: def/splay_form} using C3BF-QP formulation as discussed next.
+\section{Controller Design for Collision-free Splay Formation}
+\label{CBRS: sec/IV}
+Consider the hierarchical group of $n$ agents with Recursive Directed Star spanning tree as interleaved LDAG (as in Definition \ref{CBRS: def/LDAG}), where each agent $i$ is modeled as \eqref{CBRS: eqn/sys}, we need to achieve the second-order consensus on the splay formation at every local star, represented as $k$ siblings in the set $S_j$ for every agent $j$. The second-order consensus for every local star is defined as follows.
+\begin{definition}[Second-Order Star Consensus over LDAG]
+\label{CBRS: def/star_consensus}
+Consider the splay formation defined in Definition~\ref{CBRS: def/splay_form}. 
+The agents are said to achieve \textit{second-order consensus at every star} if, for each agent $j \in V_s^{(l)}$, $s \in \lb 1, d-1 \rb_{\mathbb{N}}$, and for all children $i \in \mathcal{S}_j(t)$, the relative position and velocity errors converge to zero, i.e.,
+\begin{align}
+\lim_{t \to \infty} \left\| \boldsymbol{p}_i(t) - \boldsymbol{p}_j(t) - \boldsymbol{p}_{ij}^*(t) \right\| &= 0, \\
+\lim_{t \to \infty} \left\| \dot{\boldsymbol{p}}_i(t) - \dot{\boldsymbol{p}}_j(t) \right\| &= 0,
+\end{align}
+where $\boldsymbol{p}_{ij}^*(t)$ denotes the desired relative position defined by the splay formation, i.e.,
+\begin{equation}
+\label{eqn: desiredpt}
+\boldsymbol{p}_{ij}^*(t) = \eta_s 
+\begin{bmatrix}
+\cos\left( \frac{2\pi (\sigma_j(i)-1)}{k} + \theta_j(t) \right) \\
+\sin\left( \frac{2\pi (\sigma_j(i)-1)}{k} + \theta_j(t) \right)
+\end{bmatrix}.
+\end{equation}
+\end{definition}
+In the splay formation, enforcing only child-to-parent orientation constraints with respect to any agent $i \in S_j$'s frame, as $\boldsymbol{p}_{ij} = \boldsymbol{p}_{ij}^*$, allows their common parent $j$ to act as a local reference. The orientation of the agents in star $S_j$, for agent $j$'s frame, is still undetermined. This can lead to degenerate global configurations (all agents $i \in S_j$ align at $0^{\circ}$ for agent $j$'s local frame) where agents in star $S_j$ do not align uniformly around the parent $j$ despite satisfying pairwise constraints. Introducing bidirectional (additional reverse) constraints ensures that $\boldsymbol{p}_{ij} = \boldsymbol{p}_{ij}^*, \boldsymbol{p}_{ij} = -\boldsymbol{p}_{ji}$, thereby enforcing internal uniformity within each star for parent's frame and eliminating asymmetric dependencies between parent and children. The additional reverse edges, opposite to linear extension ordering, supplements the LDAG architecture, also breaking the acyclic structure. \\
+To gain further insight, consider a local star centered at agent $j \in \mathcal{V}_n$ with child set $\mathcal{S}_j(t) = \{i_1, i_2, \dots, i_k\}$. 
+Define the induced subgraph for LDAG with reverse edges
+\[
+\mathcal{G}_j(t) := (\mathcal{V}_j, \mathcal{E}_j(t), \mathcal{A}_j),
+\]
+where $\mathcal{V}_j = \{j\} \cup \mathcal{S}_j(t) \cup \{p(j)\}$.
+The Laplacian $\mathcal{L}_j$ has the form
+\begin{align*}
+\mathcal{L}_j =
+\begin{bmatrix}
+\sum\limits_{i \in \mathcal{S}_j} a_{ji} & -a_{j i_1} & -a_{j i_2} & \cdots & -a_{j i_k} & -a_{p(j)j}\\
+-a_{i_1 j} & a_{i_1 j} & 0 & \cdots & 0 & 0\\
+-a_{i_2 j} & 0 & a_{i_2 j} & \cdots & 0 & 0\\
+\vdots & \vdots & \vdots & \ddots & \vdots & \vdots\\
+-a_{i_k j} & 0 & 0 & \cdots & a_{i_k j} & 0\\
+0&0&0&\cdots&0&a_{p(j)j}
+\end{bmatrix}.
+\end{align*}
+Since, in general, $a_{ji} \neq a_{ij}$ due to heterogeneous sensing and directed communication, the Laplacian $\mathcal{L}_j$ becomes non-symmetric. This limits the gradient structure of the general consensus dynamics for the splay formation, i.e., $\dot{\boldsymbol{x}}_i = -\mathcal{L}_j {\boldsymbol{x}}_i , \boldsymbol{x}_i := [\boldsymbol{p}_i^{\top}, \boldsymbol{v}_i^{\top}]^{\top}$, so the Laplacian is no longer guaranteed to be positive semi definite or diagonalizable with real eigenvalues (also highlighted in \cite{wang2025scalable}[Remark 2]). Consequently, standard energy-based convergence proofs for consensus and splay formation do not directly apply, making stability analysis more involved and potentially leading to oscillatory behavior.
+
+However, with complex Laplace eigenvalues for every local star, next we establish the realization of the splay formation for a $k$-ary star topology, as described in \eqref{eqn: desiredpt}. 
+
+\subsection{Hierarchical Consensus for Splay Formation}
+The construction proceeds hierarchically by recursively enforcing the local splay configuration at each star, as specified in Definition~\ref{CBRS: def/splay_form}. This recursive enforcement ensures that each parent–child group attains a consistent circular arrangement, which is propagated across successive layers of the LDAG. Induction of the local splay property for globally consistent splay formation over the entire graph $\mathcal{G}_n(t)$ is discussed next.
+\begin{theorem}[Second-Order Splay Consensus]
+\label{CBRS: thm/hetero_splay}
+
+Consider the heterogeneous multi-agent system, modeled as \eqref{CBRS: eqn/sys}. Let each agent $i$ implement the feedback-linearizing control law
+\begin{equation}
+\boldsymbol{u}_i = h_{v_i}^{-1}(\boldsymbol{p}_i,\boldsymbol{v}_i)
+\Big(
+- f_{v_i}(\boldsymbol{p}_i,\boldsymbol{v}_i)
++ \boldsymbol{\tau}_i
+\Big),
+\end{equation}
+where $\boldsymbol{\tau}_i$ is the distributed consensus input defined as
+\begin{align}
+\boldsymbol{\tau}_i =
+& -k_p \sum_{j \in \mathcal{S}_i(t) \cup p(i)} a_{ij}
+\left(\boldsymbol{p}_i - \boldsymbol{p}_j - \boldsymbol{p}_{ij}^*\right) \nonumber \\
+& -k_v \sum_{j \in \mathcal{S}_i(t) \cup p(i)} a_{ij}
+\left(\boldsymbol{v}_i - \boldsymbol{v}_j\right),
+\end{align}
+with $\boldsymbol{p}_{ij}^*$ given by the splay formation in Definition~\ref{CBRS: def/splay_form}.
+If the gain ratio satisfies
+\begin{equation}
+\frac{k_p}{k_v} > \max_{\lambda_{j,n} \neq 0}
+\frac{\big(\operatorname{Im}(\lambda_{j,n}(\mathcal{L}_j))\big)^2}
+{\operatorname{Re}(\lambda_{j,n}(\mathcal{L}_j))|\lambda_{j,n}|^2},
+\quad \forall j \in \mathcal{V}_n,
+\end{equation}
+where $\lambda_{j,n}(\mathcal{L}_j)$ are complex eigenvalues for $\mathcal{L}_j$. Then each local star achieves second-order consensus, i.e.,
+\begin{equation}
+\lim_{t \to \infty}
+\left\|\boldsymbol{p}_i - \boldsymbol{p}_j - \boldsymbol{p}_{ij}^*\right\| = 0,
+\qquad
+\lim_{t \to \infty}
+\left\|\boldsymbol{v}_i - \boldsymbol{v}_j\right\| = 0,
+\end{equation}
+for all $i,j \in \mathcal{V}_j$.
+\end{theorem}
+\begin{proof}
+    The result is a direct consequence of relative velocity protocol based second order consensus, discussed in \cite{yu2010some}[Theorem 1].
+\end{proof}
+Furthermore, since $\mathcal{G}_n(t)$ forms a star-of-stars spanning tree under the LDAG construction, recursive application of local star consensus guarantees global splay formation over the entire graph. Next, we discuss C3BF-QP formulation to prevent inter-agent collision while achieving the splay formation.
+\subsection{C3BF-QP Formulation for Collision-free Splay Formation}
+\label{CBRS: ssec/IVB}
+
+For each agent $i \in \mathcal{V}_n$, the collision avoidance constraints are constructed only with respect to its local neighborhood $\mathcal{N}_i(t) := \{k \in \mathcal{V}_n : (i,k) \in \mathcal{E}_n(t)\}$. 
+Accordingly, the control barrier functions $h_{ik}(x)$ are defined solely for $k \in \mathcal{N}_i(t)$, such that the resulting collision cones are locally induced and do not require global pairwise evaluation. This ensures scalability of the safety filter with respect to the LDAG topology. Controller framework for collision-free rigidity acquisition as follows.
+\begin{theorem}[Safe Splay Formation: C3BF-QP Control]
+\label{thm:safe_splay_local_cbf}
+
+Consider the heterogeneous multi-agent system \eqref{CBRS: eqn/sys} evolving over an Interleaved LDAG $\mathcal{G}_n(t)$. With $\boldsymbol{u}_i^{nom}$ as the nominal second-order splay consensus controller defined in Theorem \ref{CBRS: thm/hetero_splay} and the actual control input $\boldsymbol{u}_i^*$ be obtained from the C3BF-QP:
+\begin{align}
+\boldsymbol{u}_i^* &= \arg\min_{\boldsymbol{u}_i \in \mathbb{R}^2} \frac{1}{2}\|\boldsymbol{u}_i - \boldsymbol{u}_i^{nom}\|^2, \nonumber \\
+\text{s.t.} \quad & L_f h_{ik}(x) + L_{g_i} h_{ik}(x)\boldsymbol{u}_i + \kappa(h_{ik}(x)) \geq 0,
+\quad \forall k \in \mathcal{N}_i(t),
+\end{align}
+where the C3BF constraints are constructed only over the local neighborhood $\mathcal{N}_i(t)$.
+under the condition that $h_{ik}(x(0)) \geq 0$ for all $k \in \mathcal{N}_i(t)$, $\frac{\partial h_{ik}}{\partial x} \neq 0$ on $\partial \mathcal{C}_{ik}$. Then, all pairwise safety sets $\mathcal{C}_{ik}$ associated with local neighborhoods are forward invariant, and the closed-loop system achieves safe second-order splay formation for all agents $i,j$ within each local star, satisfying minimal rigid formation graph as defined in Definition \ref{CBRS: def/formation_graph}. This solves Problem \ref{CBRS: prob/main}.
+\end{theorem}
+\begin{proof}
+    For proof refer to \cite{tayal2024collision}[Theorem 1,2]. Safe acquisition of the splay formation provides safe minimally rigid graph with required $2n-3$ manitenance links using the results in Lemma \ref{CBRS: lem/safety}, \ref{CBRS: lem/rigidity_st}, \ref{CBRS: lem/rigidity_dt}.
+\end{proof}
+Since safety enforcement is local while consensus propagation follows the hierarchical star-of-stars structure, the global LDAG preserves its spanning-tree connectivity, ensuring recursive extension of safe splay formation over the entire network.
+\begin{figure*}
+    \centering
+    \subfloat[]{%
+        \includegraphics[width=0.245\textwidth]{ieee_TCNS/Main/Figures/111.png}%
+        \label{fig:res_a}%
+    }
+    \hfil
+    \subfloat[]{%
+        \includegraphics[width=0.245\textwidth]{ieee_TCNS/Main/Figures/222.png}%
+        \label{fig:res_b}%
+    }
+    \hfil
+    \subfloat[]{%
+    \includegraphics[width=0.245\textwidth]{ieee_TCNS/Main/Figures/333.png}% 
+    \label{fig:res_c}%
+    }
+    \hfil
+    \subfloat[]{%
+    \includegraphics[width=0.245\textwidth]{ieee_TCNS/Main/Figures/444.png}% 
+    \label{alg_conn_track}
+    }
+    \caption{MATLAB Simulation results validating the proposed framework. Video available at \url{https://shrtlink.ai/Xp0p}.}
+    \label{CBRS:simulation_results}
+\end{figure*}
+
+\begin{figure*}
+    \centering
+    \subfloat[]{%
+        \includegraphics[width=0.245\textwidth, height =4.0cm]{ieee_TCNS/Main/Figures/Sim/r1.png}%
+        \label{fig:gres_a}%
+    }
+    \hfil
+    \subfloat[]{%
+        \includegraphics[width=0.245\textwidth, height =4.0cm]{ieee_TCNS/Main/Figures/Sim/r2.png}%
+        \label{fig:gres_b}%
+    }
+    \hfil
+    \subfloat[]{%
+    \includegraphics[width=0.245\textwidth, height =4.0cm]{ieee_TCNS/Main/Figures/Sim/r3.png}% 
+    \label{fig:gres_c}%
+    }
+    \hfil
+    \subfloat[]{%
+    \includegraphics[width=0.245\textwidth, height =4.0cm]{ieee_TCNS/Main/Figures/Sim/r4.png}% 
+    \label{galg_conn_track}
+    }
+    \caption{Gazebo Simulation results validating the proposed framework. Leaders are in red, second layer agents are in blue, and third layer agents are in green. Video available at \url{https://bit.ly/4a1gzW3}.}
+    \label{CBRS:gsimulation_results}
+\end{figure*}
+% In this section, we present the algorithmic framework to synthesize the interleaved layered DAG architecture and the subsequent hierarchical consensus protocol. The protocol is designed to drive the multi-agent system into a state conducive for bearing rigidity acquisition while strictly satisfying inter-agent safety constraints.
+
+% \subsection{Interleaved Graph Construction}
+
+% The formation topology is constructed dynamically using an interleaved Breadth-First Search (BFS) methodology to assign the parent set $\mathcal{N}_i(t)$. For a given optimal branching factor $k$, agents are assigned to disjoint layers $V_s^{(l)}$ sequentially. To ensure maximum cross-family spatial separation, the assignment of children is interleaved across the parent nodes in layer $V_{s-1}$. 
+
+% Specifically, for a set of parents sharing a common grandparent in layer $V_{s-2}$, the child assignment iterates over the sibling rank $\sigma_i \in \{1, \dots, k\}$. The algorithm guarantees that the $r^{th}$ child is assigned to each parent within the grandparent's branch sequentially before any parent receives their $(r+1)^{th}$ child. This enforces a rigid interleaved indexing, resulting in a strict Directed Acyclic Graph (DAG) with a linear extension ordering.
+
+% \subsection{Hierarchical Consensus via Displacement Vectors}
+
+% Consider a hierarchical group consisting of $N$ agents modeled with double-integrator dynamics:
+% \begin{equation}
+%     \dot{p}_i(t) = v_i(t), \quad \dot{v}_i(t) = u_i(t), \quad i \in \mathcal{V}_N
+% \end{equation}
+% where $p_i \in \mathbb{R}^2$ and $v_i \in \mathbb{R}^2$ represent the spatial position and velocity of agent $i$, and $u_i \in \mathbb{R}^2$ is the control input[cite: 1]. Because the interleaved BFS algorithm generates a pure DAG structure, information flows unidirectionally from parents to children without reverse edges, establishing a well-defined dominance hierarchy.
+
+% To prevent trajectory crossings during transient states and satisfy intra-family safety bounds, we establish a hierarchical chain of relative orientations. Let $p(i)$ denote the unique active parent of agent $i$. Based on the sibling rank $\sigma_i$, the local splay angle $\psi_i \in \mathbb{R}$ of agent $i$ relative to its parent is defined as:
+% \begin{equation}
+%     \psi_i = (\sigma_i - 1) \frac{2\pi}{k}.
+% \end{equation}
+
+% The global orientation $\theta_i$ of agent $i$'s local coordinate frame is recursively propagated outward from the leader layer as $\theta_i = \theta_{p(i)} + \psi_i$. To form the splay state equilibrium required for bearing rigidity, the spatial references must adhere to the geometric orbit decay bounds $\eta_{s-1} = \eta_1 \alpha^{s-2}$. Consequently, the desired spatial displacement vector $d_i \in \mathbb{R}^2$ of agent $i$ residing in layer $V_s$ with respect to its parent is formulated as:
+% \begin{equation}
+%     d_i = \eta_{s-1} \begin{bmatrix} \cos(\theta_i) \\ \sin(\theta_i) \end{bmatrix}.
+% \end{equation}
+
+% Motivated by the relative velocity protocol for second-order consensus in hierarchical groups[cite: 1], we propose a nominal formation protocol to drive the agents to their designated spatial orbits. For each follower agent, the nominal control input $u_i^{nom}$ relies on the instantaneous measurement of the relative position and velocity of its parent, shifted by the target displacement vector $d_i$:
+% \begin{equation}
+%     u_i^{nom} = \alpha (p_{p(i)} + d_i - p_i) + \beta (v_{p(i)} - v_i),
+% \end{equation}
+% where $\alpha, \beta \in \mathbb{R}^+$ are the position and velocity consensus gains, respectively[cite: 1]. Because the underlying interaction topology is a strict DAG devoid of reverse edges, this relative protocol guarantees completely scalable second-order consensus[cite: 1]. It ensures that the agents asymptotically converge to the desired displacement vectors, satisfying the rigidity acquisition threshold without the need to retune the control gains as the network scale increases[cite: 1].
+
+% \subsection{Rigidity and Safety Guarantee via CBF-QP}
+
+% While the nominal hierarchical consensus protocol $u_i^{nom}$ guarantees asymptotic convergence to the rigid splay state, it does not explicitly enforce inter-agent safety bounds during the transient phase. To guarantee strict adherence to the collision avoidance constraint $||p_{ik}(t)|| \ge r_{ik}^a$ for all $t \ge 0$ while preserving the nominal rigidity-seeking behavior, we cast the final control synthesis as a real-time optimization problem using Control Barrier Functions (CBFs).
+
+% For each agent $i$, the nominal consensus control $u_i^{nom}$ serves as the reference signal for rigidity acquisition. The executed control input $u_i^*$ is obtained by passing $u_i^{nom}$ through a decentralized CBF-based Quadratic Program (CBF-QP) safety filter. Let $\mathcal{N}_i^{c}(t) = \{k \in \mathcal{V}_N \setminus \{i\} : ||p_{ik}(t)|| \le \lambda_s\}$ denote the subset of adjacent agents within the local sensing horizon $\lambda_s$. By mapping the geometric collision cone into a control affine form, the distributed CBF-QP is formally stated as:
+% \begin{equation}
+%     \begin{aligned}
+%         u_i^* = \underset{u_i \in \mathbb{R}^2}{\text{arg}\min} \quad & \frac{1}{2} ||u_i - u_i^{nom}||^2 \\
+%         \text{s.t.} \quad & L_f h_{ik}(x) + L_{g_i} h_{ik}(x) u_i + \gamma(h_{ik}(x)) \ge 0, \quad \forall k \in \mathcal{N}_i^{c}(t)
+%     \end{aligned}
+% \end{equation}
+% where $h_{ik}(x)$ is the Collision Cone CBF (C3BF) defined in (9), $L_f h_{ik}$ and $L_{g_i} h_{ik}$ are the respective Lie derivatives evaluated along the agent dynamics, and $\gamma : \mathbb{R} \rightarrow \mathbb{R}$ is an extended class-$\mathcal{K}$ function. 
+
+% This formulation yields a strictly convex cost function with linear inequality constraints, allowing for highly efficient, real-time computation. The QP enforces rigidity and safety simultaneously: if the nominal consensus input is inherently collision-free, the barrier constraints remain inactive, yielding $u_i^* = u_i^{nom}$ to drive the system toward the rigid formation. Conversely, as agents approach the boundary of the safe set ($h_{ik}(x) \rightarrow 0$), the affine C3BF constraints dominate. The QP subsequently applies the minimal necessary deviation to the consensus input to strictly lower-bound the collision derivative, ensuring inter-agent safety is preserved indefinitely without permanently disrupting the rigidity acquisition phase.
+% \section{Controller Design}
+
+% Each follower $i \in V_s$ in state $S_1$ has exactly one neighbor $j \in V_{s-1}$.
+% To transition to $S_0$ (formation tracking), agent $i$ must acquire a second neighbor from $V_{s-1}$, i.e., $|\mathcal{N}_i| \geq 2$ with $(\boldsymbol{g}_{ij_1}, \boldsymbol{g}_{ij_2}) \in \mathcal{Y}_i$.
+% We achieve this by driving agent $i$ to a circle of radius $\eta_s$ around parent $j$ and distributing all children of $j$ uniformly on this circle.
+% Uniform distribution simultaneously ensures:
+% (i) the minimum inter-agent distance among siblings is maximized, satisfying $\|\boldsymbol{p}_{ik}\| \geq r^a$ for all $i, k \in \mathcal{S}_j$; and
+% (ii) for each child $i \in \mathcal{S}_j$, a second agent from $V_{s-1}$ lies within its sensing range $\lambda_s$, i.e., $|\mathcal{N}_i| \geq 2$, enabling the transition $S_1 \to S_0$.
+ 
+ 
+% \begin{assum}[Initial connectivity]
+% \label{assum:init_conn}
+% Each follower $i \in V_s$, $s \in \lb 2,\ \kappa+1 \rb_{\mathbb{N}}$, has exactly one neighbor $j \in V_{s-1}$, i.e., $|\mathcal{N}_i(0)| = 1$, with $\boldsymbol{p}_i(0) \in \mathbb{B}(\boldsymbol{p}_j(0), \lambda_s)$.\\
+% \end{assum}
+% \subsubsection{Splay Equilibrium via Angular Barrier Potential}
+% Each follower starts at an arbitrary position inside the sensing ball of its parent. Since $|\mathcal{N}_i(0)| = 1$ for all $i \in \mathcal{V}_F$, the graph $\mathcal{G}(0)$ is not bearing rigid (Definition~\ref{ETRP: def/bearing_rigid_graph}). Under Assumption~\ref{assum:init_conn}, $\mathcal{G}(0)$ is a rooted forest
+% \begin{equation}
+%     \mathcal{G}(0) = \bigcup_{l \in \mathcal{V}_L} \mathcal{T}_l
+%     \label{eq:init_forest}
+% \end{equation}
+% where each $\mathcal{T}_l$ is a rooted tree with root $l \in \mathcal{V}_L$. The goal is to drive every follower to the orbit of radius $\eta_s$ around its parent and distribute siblings uniformly, so that each follower acquires a second neighbor from $V_{s-1}$, transforming $\mathcal{G}(0)$ into a bearing rigid graph $\mathcal{G}(t')$. The new edges may connect across different trees in \eqref{eq:init_forest}, merging the $n_l$ components into a single connected graph.
+ 
+% \begin{definition}[Sibling set]
+% \label{def:sibling_set}
+% For parent $j \in V_{s-1}$, the sibling set is
+% \begin{equation}
+%     \mathcal{S}_j := \{i \in V_s : |\mathcal{N}_i| = 1,\ j \in \mathcal{N}_i\}.
+%     \label{eq:sibling_set}
+% \end{equation}
+% \end{definition}
+
+% Let $M := |\mathcal{S}_j|$ denote the number of siblings sharing parent $j$. For each sibling $i \in \mathcal{S}_j$, define $\boldsymbol{g}_{ji} := -\boldsymbol{g}_{ij}$ as the unit vector from parent $j$ to child $i$, and let $\phi_i \in (-\pi, \pi]$ be its angular position on the orbit around $j$ so that $\boldsymbol{g}_{ji} = [\cos\phi_i,\ \sin\phi_i]^{\top}$. The angular difference between any two siblings $i, k \in \mathcal{S}_j$ is
+% \begin{equation}
+%     \cos(\phi_k - \phi_i) = \langle \boldsymbol{g}_{ji},\, \boldsymbol{g}_{jk} \rangle, \quad
+%     \sin(\phi_k - \phi_i) = \boldsymbol{g}_{ji} \times \boldsymbol{g}_{jk}
+%     \label{eq:angle_from_bearing}
+% \end{equation}
+
+% The chord distance between two children $i, k \in \mathcal{S}_j$ on the unit circle is
+% \begin{equation}
+%     z_{ik} := \|\boldsymbol{g}_{ji} - \boldsymbol{g}_{jk}\| = \sqrt{2(1 - \cos(\phi_k - \phi_i))}.
+%     \label{eq:chord}
+% \end{equation}
+
+% For the siblings on the orbit around parent $j$ to avoid inter-agent collisions and to ensure that each sibling can detect a second parent from $V_{s-1}$, the angular separation between siblings must be maximized. We achieve this by defining a potential that goes to infinity when any two siblings coincide and attains its minimum when all siblings are equally spaced.
+
+% \begin{definition}[Angular barrier potential]
+% \label{def:angular_barrier}
+% For the sibling set $\mathcal{S}_j$ with $M \geq 2$, the angular barrier potential is
+% \begin{equation}
+%     V(\phi) := -\sum_{\{i,k\} \subseteq \mathcal{S}_j} \ln\!\big(1 - \cos(\phi_k - \phi_i)\big).
+%     \label{eq:angular_barrier}
+% \end{equation}
+% \end{definition}
+
+% \begin{definition}[Splay state]
+% \label{def:splay_state}
+% The siblings of parent $j$ are in the splay state if
+% \begin{equation}
+%     \phi_{\sigma(m+1)} - \phi_{\sigma(m)} = \frac{2\pi}{M}, \quad m = 1, \dots, M,
+%     \label{eq:splay_state}
+% \end{equation}
+% where $\sigma$ is any ordering of $\mathcal{S}_j$ by angular position with indices modulo $M$.
+% \end{definition}
+
+% \begin{lemma}
+% \label{lem:splay_min}
+% The splay state is the unique global minimum of $V(\phi)$ up to rotation. Moreover, $V(\phi) \to +\infty$ as $\phi_k \to \phi_i$ for any pair $i, k \in \mathcal{S}_j$.
+% \end{lemma}
+% \begin{proof}
+% Since $1 - \cos(\phi_k - \phi_i) = z_{ik}^2/2$, minimizing $V$ is equivalent to maximizing $\prod_{\{i,k\}} z_{ik}$. The $M$ points on $\mathcal{S}$ that maximize the product of pairwise distances are the vertices of a regular $M$-gon~\cite{schur1918}, which is the splay state. The singularity follows from $\ln(1 - \cos x) \to -\infty$ as $x \to 0$.
+% \end{proof}
+
+% The angular rate of agent $i$ is defined as the negative gradient of $V$ with gain $K_\omega > 0$:
+% \begin{equation}
+%     \omega_i := -K_\omega \frac{\partial V}{\partial \phi_i}.
+%     \label{eq:omega_def}
+% \end{equation}
+% Differentiating \eqref{eq:angular_barrier} with respect to $\phi_i$ gives
+% \begin{equation}
+%     \frac{\partial V}{\partial \phi_i} = \sum_{k \in \mathcal{S}_j \setminus \{i\}} \frac{\sin(\phi_k - \phi_i)}{1 - \cos(\phi_k - \phi_i)}.
+%     \label{eq:dV_dphi}
+% \end{equation}
+% Substituting \eqref{eq:angle_from_bearing} into \eqref{eq:dV_dphi}, the angular rate in bearing coordinates is
+% \begin{equation}
+%     \omega_i = -K_\omega \sum_{k \in \mathcal{S}_j \setminus \{i\}} \frac{\boldsymbol{g}_{ji} \times \boldsymbol{g}_{jk}}{1 - \langle \boldsymbol{g}_{ji},\, \boldsymbol{g}_{jk} \rangle}.
+%     \label{eq:omega_bearing}
+% \end{equation}
+% Agent $i$ computes the bearings $\boldsymbol{g}_{ji}$ and $\boldsymbol{g}_{jk}$ from local measurements as
+% \begin{equation}
+%     \boldsymbol{g}_{ji} = -\frac{\boldsymbol{p}_{ij}}{\|\boldsymbol{p}_{ij}\|}, \qquad
+%     \boldsymbol{g}_{jk} = \frac{\boldsymbol{p}_{ik} - \boldsymbol{p}_{ij}}{\|\boldsymbol{p}_{ik} - \boldsymbol{p}_{ij}\|},
+%     \label{eq:local_comp}
+% \end{equation}
+% using only the relative positions $\boldsymbol{p}_{ij}$ and $\boldsymbol{p}_{ik}$ available under Assumption~\ref{ETRP: assum/rel_pv}. No shared reference frame is needed.
+ 
+ 
+% \begin{definition}[Rigidity-acquiring target $\boldsymbol{p}_{iT}^a$]
+% \label{def:rig_target}
+% For agent $i \in V_s$ with single neighbor $j \in V_{s-1}$, orbit radius $\eta_s \in \mathbb{R}^+$ satisfying $r^a < \eta_s \leq \lambda_{s-1}$, and angular rate $\omega_i$ as in \eqref{eq:omega_bearing}, the rigidity-acquiring target is
+% \begin{equation}
+%     \boldsymbol{p}_{iT}^a := \boldsymbol{v}_j + \underbrace{(\boldsymbol{p}_{ij} - \eta_s \boldsymbol{g}_{ij})}_{\text{radial}} + \underbrace{K_t\, \omega_i\, \boldsymbol{g}_{ij}^{\perp}}_{\text{tangential}},
+%     \label{eq:rig_target}
+% \end{equation}
+% where $K_t > 0$ is a gain and $\boldsymbol{g}_{ij}^{\perp} = [-g_{ij}^y,\ g_{ij}^x]^{\top}$.
+% \end{definition}
+ 
+% The radial component $\boldsymbol{p}_{ij} - \eta_s \boldsymbol{g}_{ij}$ vanishes when $\|\boldsymbol{p}_{ij}\| = \eta_s$. The tangential component $K_t \omega_i \boldsymbol{g}_{ij}^{\perp}$ vanishes at the splay state ($\omega_i = 0$). When $\omega_i > 0$, agent $i$ moves counterclockwise; when $\omega_i < 0$, clockwise. At equilibrium, all children of $j$ are at distance $\eta_s$ from $j$ with uniform angular separation $2\pi/M$.\\
+
+
+% \subsubsection{Conditions for Safe Rigidity Acquisition}
+% At the splay state equilibrium, the sibling set $\mathcal{S}_j$ of parent $j \in V_{s-1}$ forms a regular $M$-gon on a circular orbit with angular separation $2\pi/M$. We constrain the spatial geometry to ensure inter-agent collision avoidance ($\|\boldsymbol{p}_{ik}\| \geq r^a_{ik}$) and guarantee the topological transition to bearing rigidity ($|\mathcal{N}_i| \geq 2$).
+% \begin{definition}[Geometric Orbit Decay]
+% The orbit radius for layer $V_s$ decays geometrically according to
+% \begin{equation}
+%     \eta_{s-1} = \eta_1 \alpha^{s-2}, \quad \text{for } s \ge 2,
+% \end{equation}
+% where $\eta_1$ is the fixed orbit radius of $V_2$ and $\alpha \in (0,1)$ is the decay rate.
+% \end{definition}
+% \begin{lemma}[Geometric Safety Constraints]
+% At the splay state, the global collision avoidance constraint $\|\boldsymbol{p}_{ik}\| \geq r^a_{ik}$ is strictly satisfied for all agents if the orbit radius $\eta_{s-1}$ and the decay rate $\alpha$ obey the intra-family and cross-family bounds:
+% \begin{equation}
+%     \eta_{s-1} \geq \frac{r^a_{ik}}{2\sin(\pi/M)}, \quad \text{and} \quad \frac{\alpha}{1-\alpha} \leq \sin\left(\frac{\pi}{M}\right) - \frac{r^a_{ik}}{2\eta_{s-2}}.
+%     \label{eq:safety_bounds}
+% \end{equation}
+% \end{lemma}
+% \begin{proof}
+% For intra-family safety, adjacent siblings $i, k \in \mathcal{S}_j$ on orbit $\eta_{s-1}$ are separated by
+% \begin{equation}
+%     \|\boldsymbol{p}_{ik}\| = 2\eta_{s-1} \sin\left(\frac{\pi}{M}\right).
+% \end{equation}
+% Enforcing $\|\boldsymbol{p}_{ik}\| \geq r^a_{ik}$ yields the first inequality. For cross-family safety, consider parents $j_1, j_2 \in V_{s-1}$ sharing a grandparent, separated by $\|\boldsymbol{p}_{j_1 j_2}\| = 2\eta_{s-2}\sin(\pi/M)$. The cumulative maximum radial intrusion from all descendant orbits originating from $V_s$ onward is the infinite series
+% \begin{equation}
+%     \sum_{\ell=s-1}^{\infty}\eta_\ell = \frac{\eta_{s-2}\alpha}{1-\alpha}.
+% \end{equation}
+% Because this outward intrusion applies symmetrically to both families, the worst-case cross-family clearance between any child $i$ of $j_1$ and any child $k$ of $j_2$ is
+% \begin{equation}
+%     \begin{split}
+%         \|\boldsymbol{p}_{ik}\| &\geq \|\boldsymbol{p}_{j_1 j_2}\| - \frac{2\eta_{s-2}\alpha}{1-\alpha} \\
+%         &= 2\eta_{s-2}\sin\left(\frac{\pi}{M}\right) - \frac{2\eta_{s-2}\alpha}{1-\alpha}.
+%     \end{split}
+% \end{equation}
+% Bounding this by $r^a_{ik}$ yields the second inequality.
+% \end{proof}
+% \begin{remark}[Optimal Decay Rate]
+% The cross-family constraint in \eqref{eq:safety_bounds} is tightest at $s=3$. Solving at equality yields the maximum admissible decay rate:
+% \begin{equation}
+%     \alpha^* = \frac{\sin(\pi/M) - r^a_{ik}/(2\eta_1)}{1 + \sin(\pi/M) - r^a_{ik}/(2\eta_1)}.
+% \end{equation}
+% \end{remark}
+% \begin{lemma}[Rigidity Acquisition Threshold]
+% At the splay state, every follower $i \in V_s$ acquires a second parent $j_2 \in V_{s-1}$ ($|\mathcal{N}_i| \geq 2$) if the uniform layer sensing range satisfies:
+% \begin{equation}
+%     \lambda_s \geq \eta_{s-2}\left(2\sin\left(\frac{\pi}{M}\right) + \alpha\right),
+% \end{equation}
+% such that $\eta_{s-1} \leq \lambda_{s-1}$.
+% \end{lemma}
+% \begin{proof}
+% For child $i$ orbiting parent $j_1 \in V_{s-1}$, the nearest adjacent parent $j_2 \in V_{s-1}$ is at $\|\boldsymbol{p}_{j_1 j_2}\| = 2\eta_{s-2}\sin(\pi/M)$ from $j_1$. By the triangle inequality, the distance from $i$ at radius $\eta_{s-1} = \alpha\eta_{s-2}$ to $j_2$ is bounded by
+% \begin{equation}
+%     \begin{split}
+%         \|\boldsymbol{p}_{i j_2}\| &\leq \|\boldsymbol{p}_{j_1 j_2}\| + \|\boldsymbol{p}_{i j_1}\| \\
+%         &= 2\eta_{s-2}\sin\left(\frac{\pi}{M}\right) + \alpha\eta_{s-2}.
+%     \end{split}
+% \end{equation}
+% Setting $\lambda_s$ greater than or equal to this bound guarantees detection of the second parent.
+% \end{proof}
+% \begin{remark}[Maximum Depth and Capacity]
+% To support the intra-family safety bound in \eqref{eq:safety_bounds}, the terminal layer radius must satisfy $\eta_\kappa = \eta_1(\alpha^*)^{\kappa-1} \geq r^a_{ik}$. Consequently, the maximum topological depth $\kappa$ and the upper bound on network capacity $N$ are:
+% \begin{equation}
+%     \kappa \leq 1 + \left\lfloor \frac{\log(r^a_{ik}/\eta_1)}{\log(\alpha^*)} \right\rfloor, \quad \text{and} \quad N \leq n_l \cdot \frac{M^{\kappa+1} - 1}{M - 1}.
+% \end{equation}
+% \end{remark}
+
+\section{Results \& Discussion}
+\label{CBRS: sec/Resultswithc}
+
+We validate the proposed framework through simulation with $n = 20$ agents in the 2D plane. All agents are modeled as double integrators with $f_{v_i} = \boldsymbol{0}$ and $h_{v_i} = I_2$ in~\eqref{CBRS: eqn/sys}, so that $\dot{\boldsymbol{v}}_i = \boldsymbol{u}_i$. The interleaved LDAG $\mathcal{G}_n(t)$ is constructed with branching factor $k = 3$ and $n_l = k = 3$ leaders. The leader set $\mathcal{V}_L = \{1, 2, 3\}$ forms a ring, with each leader anchoring a directed tree that is filled sequentially as per Definition~\ref{CBRS: def/LDAG}. The resulting partition is: tree $\mathcal{T}_1$ with $V_2^{(1)} = \{4, 5, 6\}$ and $V_3^{(1)} = \{7, 8, 9\}$; tree $\mathcal{T}_2$ with $V_2^{(2)} = \{10, 11, 12\}$ and $V_3^{(2)} = \{13, 14, 15\}$; and tree $\mathcal{T}_3$ with $V_2^{(3)} = \{16, 17, 18\}$ and $V_3^{(3)} = \{19\}$, yielding $d = 3$ layers. Tree $\mathcal{T}_3$ is partially filled as the network size $n$ does not saturate the full capacity $\mathcal{N}_3 = 3 \cdot (3^3 - 1)/2 = 39$. The geometric design parameters are: orbit radius $\eta_1 = 8.0$, safety radius $r^a_{im} = 1.5$, and radial decay rate $\alpha \approx 0.44$. The consensus gains are set to $k_p = 4.0$ and $k_v = 6.0$ at the leader layer, scaled by a factor of $4^{(s-1)}$ for agents in layer $V_s^{(l)}$ to ensure uniform convergence rate across layers. All agents are initialized at random positions within the sensing range of their respective tree parent, with zero initial velocity $\boldsymbol{v}_i(0) = \boldsymbol{0}$.
+
+The C3BF-QP safety filter (Theorem~\ref{thm:safe_splay_local_cbf}) enforces $\|\boldsymbol{p}_{im}(t)\| \geq r^a_{im}$ by minimally modifying $\boldsymbol{u}_i^{nom}$ using the collision cone barrier $h_{ik}(x)$ in~\eqref{CBRS: eqn/c3bf}. As shown in Fig.~\ref{fig:res_a}--\ref{fig:res_b}, during the transient phase ($t < 1$~s), the collision cone constraints activate between agents in close proximity (red wedges), steering relative velocities outside the cone while preserving convergence toward the splay formation. By $t \approx 3$~s (Fig.~\ref{fig:res_c}), the hierarchical star-of-stars structure emerges: followers in $V_2^{(l)}$ settle onto orbits of radius $\eta_1$ around their respective leaders, and $V_3^{(l)}$ agents orbit at radius $\eta_2 = \alpha\eta_1 \approx 3.5$ around their parents in $V_2^{(l)}$. By $t \approx 8$~s (Fig.~\ref{alg_conn_track}), the splay formation converges with siblings uniformly separated by $2\pi/k$ on each orbit. At steady state, every follower $i$ has acquired a cross-family maintenance link to a second parent $j_2 \in V_{s-1}^{(l')}$, satisfying $|\bar{\mathcal{E}}_n| = 2n - 3$ and the Laman conditions (Theorem~\ref{CBRS: thm/laman}). No inter-agent collision occurs throughout the simulation, confirming forward invariance of the safe sets $\mathcal{C}_{ik}$ as guaranteed by Theorem~\ref{thm:safe_splay_local_cbf}. We also validated Theorem \ref{CBRS: thm/c3bf} with Gazebo simulation with Turtlebot3 differential drive bots with $f_{v_i} = 0$ and $h_{v_i} = { \left[ \begin{matrix} \cos(\delta_i) & -\beta_i \sin(\delta_i) \\ \sin(\delta_i) & \beta_i \cos(\delta_i) \end{matrix} \right]}$, where $\delta_i$ is the robot's orientation with $\dot{\delta}_i = [0, 1]\boldsymbol{u}_i$ and $\beta_i = \|\boldsymbol{v}_i\|$. We can observe in Fig. \ref{CBRS:gsimulation_results}, a minimal rigid formation (in splay formation) graph is achieved satisfying inter-agent collision avoidance. 
+
+\section{Conclusion}
+This work presents a distributed framework for arbitrary scale rigid graph acquisition in heterogeneous nonlinear multi-agent systems under limited sensing constraints, without assuming initial bearing rigidity. The proposed approach ensures desired splay formation achievement for minimal rigidity with guaranteed inter-agent collision avoidance, validated through simulations and hardware experiments.
+\label{CBRS: sec/conclude}
+\bibliographystyle{ieeetr} 
+\bibliography{ieee_TCNS/Main/sources} 
+\end{document}

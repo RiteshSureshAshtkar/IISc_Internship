@@ -1,0 +1,40 @@
+amcl:
+  ros__parameters:
+    use_map_topic: true
+    first_map_only: false
+    set_initial_pose: true
+    always_reset_initial_pose: true # Set to false if you use initial pose topic instead
+    initial_pose:          # These will be overridden by launch file args for each robot
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      roll: 0.0
+      pitch: 0.0
+      yaw: 0.0
+    global_frame_id: map   # The shared global frame
+    odom_frame_id: odom    # This will be namespaced (e.g., TB3_1/odom)
+    base_frame_id: base_footprint # IMPORTANT: Your provided launch file uses 'base_footprint' for the robot base frame, not 'base_link'
+    # Laser scan topic will be remapped in the launch file
+    # Filter parameters (adjust if needed)
+    min_particles: 500
+    max_particles: 3000
+    kld_err: 0.05
+    kld_z: 0.99
+    update_min_d: 0.25
+    update_min_a: 0.2
+    resample_interval: 1
+    transform_tolerance: 1.0 # This can be important for multi-robot TF
+    laser_model_type: likelihood_field
+    laser_max_range: 3.5     # Match your simulated LiDAR's max range
+    laser_max_beams: 180
+    laser_z_hit: 0.5
+    laser_z_rand: 0.5
+    laser_sigma_hit: 0.2
+    laser_lambda_short: 0.1
+    odom_alpha1: 0.2
+    odom_alpha2: 0.2
+    odom_alpha3: 0.2
+    odom_alpha4: 0.2
+    odom_alpha5: 0.1
+    odom_model_type: differential
+    use_velocity_yaw: false

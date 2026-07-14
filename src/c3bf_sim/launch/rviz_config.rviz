@@ -1,0 +1,130 @@
+Panels:
+  - Class: rviz_common/Displays
+    Help Height: 78
+    Name: Displays
+    Property Value: true
+    Minimized: false
+  - Class: rviz_common/Views
+    Name: Views
+    Property Value: true
+    Minimized: false
+Displays:
+  - Alpha: 0.5
+    Cell Size: 1
+    Class: rviz_default_plugins/Grid
+    Color: 160; 160; 164
+    Enabled: true
+    Line Style: Lines
+    Line Width: 0.03
+    Name: Grid
+    Normal Cell Count: 0
+    Offset:
+      X: 0
+      Y: 0
+      Z: 0
+    Plane: XY
+    Plane Cell Count: 30
+    Reference Frame: <Fixed Frame>
+    Value: true
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Marker Topic: /c3bf_markers
+    Name: C3BF Visualizers
+    Namespaces:
+      cone: true
+      goals: true
+      robots: true
+      safety: true
+    Queue Size: 100
+    Value: true
+  - Class: rviz_default_plugins/Path
+    Color: 27; 95; 168
+    Enabled: true
+    Name: TB3_1 Path
+    Queue Size: 100
+    Topic:
+      Depth: 100
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /TB3_1/path
+    Value: true
+  - Class: rviz_default_plugins/Path
+    Color: 200; 29; 37
+    Enabled: true
+    Name: TB3_2 Path
+    Queue Size: 100
+    Topic:
+      Depth: 100
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /TB3_2/path
+    Value: true
+  - Alpha: 1
+    Class: rviz_default_plugins/RobotModel
+    Collision Enabled: false
+    Description File: ""
+    Description Source: Topic
+    Description Topic:
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /TB3_1/robot_description
+    Enabled: true
+    Name: TB3_1 Model
+    TF Prefix: TB3_1
+    Update Interval: 0
+    Value: true
+    Visual Enabled: true
+  - Alpha: 1
+    Class: rviz_default_plugins/RobotModel
+    Collision Enabled: false
+    Description File: ""
+    Description Source: Topic
+    Description Topic:
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /TB3_2/robot_description
+    Enabled: true
+    Name: TB3_2 Model
+    TF Prefix: TB3_2
+    Update Interval: 0
+    Value: true
+    Visual Enabled: true
+Global Options:
+  Background Color: 48; 48; 48
+  Fixed Frame: world
+  Frame Rate: 30
+Views:
+  Current:
+    Class: rviz_default_plugins/Orbit
+    Distance: 20
+    Enable Stereo Rendering:
+      Stereo Eye Separation: 0.06
+      Stereo Focal Distance: 1
+      Swap Eyes: false
+      Value: false
+    Focal Point:
+      X: 0
+      Y: 0
+      Z: 0
+    Focal Shape Fixed Size: true
+    Focal Shape Size: 0.05
+    Invert Z Axis: false
+    Name: Current View
+    Near Clip Distance: 0.01
+    Pitch: 1.5707963267948966
+    Target Frame: <Fixed Frame>
+    Value: Orbit (rviz)
+    Yaw: 0
+Window Geometry:
+  Displays:
+    collapsed: false
+  Height: 800
+  Width: 1200
+  X: 100
+  Y: 100
